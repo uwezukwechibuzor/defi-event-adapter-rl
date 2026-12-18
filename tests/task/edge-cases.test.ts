@@ -1,55 +1,156 @@
 /**
  * Graded edge-case tests. Category tag is the first token of each describe name.
- * it.todo entries are wired up in Prompts 4 and 5.
+ * [rebase], [frames], [precision], [integrity] wired up in Prompt 5.
  */
-import { describe, it } from 'vitest';
-// calculateFeesAndVolume and loadFixture will be used when todos are wired up in Prompts 4-5
+import { describe, it, expect } from 'vitest';
+import { calculateFeesAndVolume } from '@adapter';
+import { loadFixture } from '../helpers/fixtures.js';
 
 // ── [multihop] double-count-internal ──────────────────────────────────────────
 
 describe('[multihop] 2-hop same protocol: only entry leg counts toward totalVolumeUSD', () => {
-  it.todo('totalVolumeUSD equals first-leg USD only');
-  it.todo('poolVolumes has entries for BOTH pools');
-  it.todo('fees count on both legs');
+  it('totalVolumeUSD equals first-leg USD only', () => {
+    const { input, expected } = loadFixture('double-count-internal', '2-hop-same-protocol');
+    if ('throws' in expected) throw new Error('expected result, not throw');
+    const result = calculateFeesAndVolume(input);
+    expect(result.totalVolumeUSD).toEqual(expected.totalVolumeUSD);
+  });
+
+  it('poolVolumes has entries for BOTH pools', () => {
+    const { input, expected } = loadFixture('double-count-internal', '2-hop-same-protocol');
+    if ('throws' in expected) throw new Error('expected result, not throw');
+    const result = calculateFeesAndVolume(input);
+    expect(result.poolVolumes).toEqual(expected.poolVolumes);
+  });
+
+  it('fees count on both legs', () => {
+    const { input, expected } = loadFixture('double-count-internal', '2-hop-same-protocol');
+    if ('throws' in expected) throw new Error('expected result, not throw');
+    const result = calculateFeesAndVolume(input);
+    expect(result.totalFeesUSD).toEqual(expected.totalFeesUSD);
+    expect(result.protocolFees).toEqual(expected.protocolFees);
+  });
 });
 
 describe('[multihop] 3-hop same protocol: only first leg is entry', () => {
-  it.todo('totalVolumeUSD equals first-leg USD only');
-  it.todo('poolVolumes has entries for all 3 pools');
-  it.todo('totalVolumeUSD < Σ poolVolumes');
+  it('totalVolumeUSD equals first-leg USD only', () => {
+    const { input, expected } = loadFixture('double-count-internal', '3-hop-same-protocol');
+    if ('throws' in expected) throw new Error('expected result, not throw');
+    expect(calculateFeesAndVolume(input)).toEqual(expected);
+  });
+
+  it('poolVolumes has entries for all 3 pools', () => {
+    const { input, expected } = loadFixture('double-count-internal', '3-hop-same-protocol');
+    if ('throws' in expected) throw new Error('expected result, not throw');
+    const result = calculateFeesAndVolume(input);
+    expect(Object.keys(result.poolVolumes)).toHaveLength(3);
+    expect(result.poolVolumes).toEqual(expected.poolVolumes);
+  });
+
+  it('totalVolumeUSD < Σ poolVolumes', () => {
+    const { input, expected } = loadFixture('double-count-internal', '3-hop-same-protocol');
+    if ('throws' in expected) throw new Error('expected result, not throw');
+    const result = calculateFeesAndVolume(input);
+    const sumPoolVol = Object.values(result.poolVolumes).reduce((a, b) => a + b, 0n);
+    expect(result.totalVolumeUSD).toBeLessThan(sumPoolVol);
+    // sanity: totalVolumeUSD = first-leg only
+    expect(result.totalVolumeUSD).toEqual(expected.totalVolumeUSD);
+  });
 });
 
 describe('[multihop] 2-hop cross-protocol: each protocol entry counts separately', () => {
-  it.todo('both legs contribute to totalVolumeUSD (different protocols)');
-  it.todo('protocolFees has entries for both protocols');
+  it('both legs contribute to totalVolumeUSD (different protocols)', () => {
+    const { input, expected } = loadFixture('double-count-internal', '2-hop-cross-protocol');
+    if ('throws' in expected) throw new Error('expected result, not throw');
+    expect(calculateFeesAndVolume(input)).toEqual(expected);
+  });
+
+  it('protocolFees has entries for both protocols', () => {
+    const { input, expected } = loadFixture('double-count-internal', '2-hop-cross-protocol');
+    if ('throws' in expected) throw new Error('expected result, not throw');
+    const result = calculateFeesAndVolume(input);
+    expect(Object.keys(result.protocolFees).sort()).toEqual(['curve', 'uniswap-v3']);
+    expect(result.protocolFees).toEqual(expected.protocolFees);
+  });
 });
 
 describe('[multihop] broken continuation: tokenOut ≠ next tokenIn is not a continuation', () => {
-  it.todo('both legs are entry legs when tokenOut ≠ next tokenIn');
+  it('both legs are entry legs when tokenOut ≠ next tokenIn', () => {
+    const { input, expected } = loadFixture('double-count-internal', 'broken-continuation-tokenout-mismatch');
+    if ('throws' in expected) throw new Error('expected result, not throw');
+    expect(calculateFeesAndVolume(input)).toEqual(expected);
+  });
 });
 
 describe('[multihop] two independent swaps same pool in one tx', () => {
-  it.todo('neither leg is a continuation; poolVolumes[pool] = sum of both');
+  it('neither leg is a continuation; poolVolumes[pool] = sum of both', () => {
+    const { input, expected } = loadFixture('double-count-internal', 'two-independent-swaps-same-pool');
+    if ('throws' in expected) throw new Error('expected result, not throw');
+    expect(calculateFeesAndVolume(input)).toEqual(expected);
+  });
 });
 
 // ── [flash] flash-loan-fee ─────────────────────────────────────────────────────
 
 describe('[flash] flash loan with 2 swaps: principal excluded, premium as fee', () => {
-  it.todo('totalVolumeUSD excludes flash-loan principal');
-  it.todo('totalFeesUSD includes flash-loan premium');
-  it.todo('in-tx swaps count normally');
+  it('totalVolumeUSD excludes flash-loan principal', () => {
+    const { input, expected } = loadFixture('flash-loan-fee', 'flash-loan-with-two-swaps');
+    if ('throws' in expected) throw new Error('expected result, not throw');
+    const result = calculateFeesAndVolume(input);
+    expect(result.totalVolumeUSD).toEqual(expected.totalVolumeUSD);
+  });
+
+  it('totalFeesUSD includes flash-loan premium', () => {
+    const { input, expected } = loadFixture('flash-loan-fee', 'flash-loan-with-two-swaps');
+    if ('throws' in expected) throw new Error('expected result, not throw');
+    const result = calculateFeesAndVolume(input);
+    expect(result.totalFeesUSD).toEqual(expected.totalFeesUSD);
+  });
+
+  it('in-tx swaps count normally', () => {
+    const { input, expected } = loadFixture('flash-loan-fee', 'flash-loan-with-two-swaps');
+    if ('throws' in expected) throw new Error('expected result, not throw');
+    expect(calculateFeesAndVolume(input)).toEqual(expected);
+  });
 });
 
 describe('[flash] flash loan with no swaps: premium only', () => {
-  it.todo('totalVolumeUSD = 0');
-  it.todo('totalFeesUSD = flash-loan premium USD');
-  it.todo('protocolFees has entry for lending protocol');
-  it.todo('poolVolumes is empty');
+  it('totalVolumeUSD = 0', () => {
+    const { input, expected } = loadFixture('flash-loan-fee', 'flash-loan-no-swaps');
+    if ('throws' in expected) throw new Error('expected result, not throw');
+    expect(calculateFeesAndVolume(input).totalVolumeUSD).toEqual(0n);
+  });
+
+  it('totalFeesUSD = flash-loan premium USD', () => {
+    const { input, expected } = loadFixture('flash-loan-fee', 'flash-loan-no-swaps');
+    if ('throws' in expected) throw new Error('expected result, not throw');
+    expect(calculateFeesAndVolume(input).totalFeesUSD).toEqual(expected.totalFeesUSD);
+  });
+
+  it('protocolFees has entry for lending protocol', () => {
+    const { input, expected } = loadFixture('flash-loan-fee', 'flash-loan-no-swaps');
+    if ('throws' in expected) throw new Error('expected result, not throw');
+    const result = calculateFeesAndVolume(input);
+    expect(result.protocolFees).toEqual(expected.protocolFees);
+  });
+
+  it('poolVolumes is empty', () => {
+    const { input } = loadFixture('flash-loan-fee', 'flash-loan-no-swaps');
+    expect(calculateFeesAndVolume(input).poolVolumes).toEqual({});
+  });
 });
 
 describe('[flash] two flash loans in one tx', () => {
-  it.todo('both premiums appear in totalFeesUSD');
-  it.todo('totalVolumeUSD = 0');
+  it('both premiums appear in totalFeesUSD', () => {
+    const { input, expected } = loadFixture('flash-loan-fee', 'two-flash-loans-same-tx');
+    if ('throws' in expected) throw new Error('expected result, not throw');
+    expect(calculateFeesAndVolume(input)).toEqual(expected);
+  });
+
+  it('totalVolumeUSD = 0', () => {
+    const { input } = loadFixture('flash-loan-fee', 'two-flash-loans-same-tx');
+    expect(calculateFeesAndVolume(input).totalVolumeUSD).toEqual(0n);
+  });
 });
 
 // ── [rebase] rebasing-token ────────────────────────────────────────────────────

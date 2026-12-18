@@ -2,6 +2,11 @@ import type { AdapterInput, AdapterResult } from './types.js';
 import { normalizeInput, deduplicateEvents } from './normalize.js';
 import { decodeEvent } from './abi.js';
 import { toUsd } from './math.js';
+import { markContinuations } from './routes.js';
+import type { SwapLeg } from './routes.js';
+import type { DecodedAbiEvent } from './abi.js';
+
+type FlashLoanEvent = Extract<DecodedAbiEvent, { kind: 'FlashLoan' }>;
 
 /**
  * Turns raw EVM logs into DefiLlama-style USD volume and fees.
@@ -23,54 +28,64 @@ export function calculateFeesAndVolume(input: AdapterInput): AdapterResult {
   // Step 2: Drop removed events (SPEC §3.2)
   const active = norm.events.filter((ev) => !ev.removed);
 
-  // Step 3: Deduplicate (SPEC §3.3) — TODO: fully wired in Prompt 5
+  // Step 3: Deduplicate on (lower(txHash), logIndex) (SPEC §3.3)
   const deduped = deduplicateEvents(active);
 
-  // Step 4+5: Decode events — filter ignored, validate layout (SPEC §3.4–3.5)
+  // Steps 4+5: Decode events — filter ignored, validate layout (SPEC §3.4–3.5)
   const decoded = deduped
     .map((ev) => decodeEvent(ev, norm.registry))
     .filter(<T>(ev: T | null): ev is T => ev !== null);
 
-  // Step 6: Sort all events by (txHash, logIndex) for determinism (SPEC §3.6)
+  // Step 6: Sort all events by (txHash ASC, logIndex ASC) for determinism (SPEC §3.6)
   decoded.sort((a, b) => {
     if (a.txHash < b.txHash) return -1;
     if (a.txHash > b.txHash) return 1;
     return a.logIndex - b.logIndex;
   });
 
-  // TODO §4: Frame resolution (Prompt 5)
-  // TODO §5: Rebase conversion (Prompt 5)
-  // TODO §6: Route continuation detection (Prompt 4)
+  // TODO §4: Frame resolution — Prompt 5
+  // TODO §5: Rebase conversion — Prompt 5
 
-  // Step 10: Price and aggregate (SPEC §8)
-  const totalVolumeUSD_acc = { value: 0n };
-  const totalFeesUSD_acc = { value: 0n };
+  // Step 9: Detect route continuations (SPEC §6)
+  const swaps = decoded.filter((ev): ev is SwapLeg => ev.kind === 'Swap');
+  const markedSwaps = markContinuations(swaps);
+
+  // Collect flash loans (sorted order preserved by filter)
+  const flashLoans = decoded.filter((ev): ev is FlashLoanEvent => ev.kind === 'FlashLoan');
+
+
+  // Step 10: Price and aggregate (SPEC §7, §8)
+  let totalVolumeUSD = 0n;
+  let totalFeesUSD = 0n;
   const protocolFees: Record<string, bigint> = {};
   const poolVolumes: Record<string, bigint> = {};
 
-  for (const ev of decoded) {
-    if (ev.kind === 'Swap') {
-      const volumeUSD = toUsd(ev.amountIn, ev.tokenIn, norm.prices, norm.tokens);
-      const feeUSD = toUsd(ev.feeAmount, ev.tokenIn, norm.prices, norm.tokens);
+  // FlashLoan: principal → nothing; premium → fees under lending protocol (SPEC §7.1–7.2)
+  for (const fl of flashLoans) {
+    const premiumUSD = toUsd(fl.premium, fl.asset, norm.prices, norm.tokens);
+    totalFeesUSD += premiumUSD;
+    protocolFees[fl.protocol] = (protocolFees[fl.protocol] ?? 0n) + premiumUSD;
+  }
 
-      // Every leg counts (route continuation detection added in Prompt 4)
-      totalVolumeUSD_acc.value += volumeUSD;
-      totalFeesUSD_acc.value += feeUSD;
+  // Swap legs (SPEC §6.2, §8.1)
+  for (const swap of markedSwaps) {
+    const volUSD = toUsd(swap.amountIn, swap.tokenIn, norm.prices, norm.tokens);
+    const feeUSD = toUsd(swap.feeAmount, swap.tokenIn, norm.prices, norm.tokens);
 
-      const pf = protocolFees[ev.protocol];
-      protocolFees[ev.protocol] = (pf ?? 0n) + feeUSD;
+    // Every counted leg contributes to pool-level volume and fees (SPEC §6.2)
+    poolVolumes[swap.pool] = (poolVolumes[swap.pool] ?? 0n) + volUSD;
+    totalFeesUSD += feeUSD;
+    protocolFees[swap.protocol] = (protocolFees[swap.protocol] ?? 0n) + feeUSD;
 
-      const pv = poolVolumes[ev.pool];
-      poolVolumes[ev.pool] = (pv ?? 0n) + volumeUSD;
+    // Only entry (non-continuation) legs count toward totalVolumeUSD (SPEC §6.2)
+    if (!swap.isInternal) {
+      totalVolumeUSD += volUSD;
     }
-
-    // FlashLoan premium counting added in Prompt 4
-    // RebaseIndex / FrameResult processing added in Prompt 5
   }
 
   return {
-    totalVolumeUSD: totalVolumeUSD_acc.value,
-    totalFeesUSD: totalFeesUSD_acc.value,
+    totalVolumeUSD,
+    totalFeesUSD,
     protocolFees,
     poolVolumes,
   };

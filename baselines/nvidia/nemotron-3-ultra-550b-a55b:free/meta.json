@@ -1,0 +1,7 @@
+{
+  "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+  "status": "done",
+  "granular": 0.7758,
+  "durationMs": 82317,
+  "runAt": "2026-12-18T23:34:13.782Z"
+}

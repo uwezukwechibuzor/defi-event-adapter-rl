@@ -1,0 +1,227 @@
+{
+  "schema": "defi-event-adapter-rl/reward@1",
+  "binary": 0,
+  "granular": 0.7758,
+  "status": "ok",
+  "categories": {
+    "happy": {
+      "passed": 7,
+      "total": 7,
+      "weight": 0.1
+    },
+    "multihop": {
+      "passed": 8,
+      "total": 10,
+      "weight": 0.15
+    },
+    "flash": {
+      "passed": 9,
+      "total": 9,
+      "weight": 0.15
+    },
+    "rebase": {
+      "passed": 7,
+      "total": 8,
+      "weight": 0.15
+    },
+    "frames": {
+      "passed": 4,
+      "total": 8,
+      "weight": 0.15
+    },
+    "precision": {
+      "passed": 6,
+      "total": 6,
+      "weight": 0.1
+    },
+    "integrity": {
+      "passed": 5,
+      "total": 7,
+      "weight": 0.05
+    },
+    "validation": {
+      "passed": 4,
+      "total": 29,
+      "weight": 0.1
+    },
+    "properties": {
+      "passed": 8,
+      "total": 8,
+      "weight": 0.05
+    }
+  },
+  "failed": [
+    {
+      "category": "multihop",
+      "test": "[multihop] 3-hop same protocol: only first leg is entry > totalVolumeUSD equals first-leg USD only",
+      "message": "AssertionError: expected { …(4) } to deeply equal { …(4) }\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:39:43\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] 3-hop same protocol: only first leg is entry > totalVolumeUSD < Σ poolVolumes",
+      "message": "AssertionError: expected 6000000000000000000000n to deeply equal 3000000000000000000000n\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:56:35\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor"
+    },
+    {
+      "category": "rebase",
+      "test": "[rebase] no RebaseIndex before swap throws > throws MISSING_REBASE_INDEX when no preceding RebaseIndex exists",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:213:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] no FrameResult = treated as success > swap in frame with no FrameResult is counted normally",
+      "message": "AssertionError: expected { totalVolumeUSD: 0n, …(3) } to deeply equal { …(4) }\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:256:43\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-eve"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] duplicate FrameResult throws > throws INVALID_FRAME_GRAPH on duplicate FrameResult for same frameId",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:264:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] self-parent FrameResult throws > throws INVALID_FRAME_GRAPH on self-referencing parent",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:274:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] cycle in frame graph throws > throws INVALID_FRAME_GRAPH on frame cycle",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:284:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "integrity",
+      "test": "[integrity] conflicting duplicate throws > throws DUPLICATE_EVENT_CONFLICT on conflicting events at same position",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:362:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "integrity",
+      "test": "[integrity] mixed batch: all rules combined > 40-event batch with flash loan + 3-hop rebasing route + frames + spoofed + reorg",
+      "message": "AssertionError: expected { …(4) } to deeply equal { …(4) }\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:396:43\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: input not an object > throws INVALID_INPUT when input is null",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:72:8\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mod"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: events not an array > throws INVALID_INPUT when events is a string",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:81:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mod"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: price value is not a bigint > throws INVALID_INPUT when price is a string",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:91:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mod"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: price is negative > throws INVALID_INPUT when price is negative",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:101:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: logIndex not a non-negative integer > throws INVALID_INPUT when logIndex is negative",
+      "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:110:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: logIndex not a non-negative integer > throws INVALID_INPUT when logIndex is a float",
+      "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:117:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: removed is not a boolean > throws INVALID_INPUT when removed is a string",
+      "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:126:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: txHash is not hex > throws INVALID_INPUT when txHash contains non-hex chars",
+      "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:135:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: decimals out of range > throws INVALID_INPUT when decimals > 77",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:146:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MALFORMED_EVENT: Swap with wrong topic count > throws MALFORMED_EVENT when Swap has 3 topics instead of 4",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:160:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MALFORMED_EVENT: Swap with wrong data length > throws MALFORMED_EVENT when Swap data is too short",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:172:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MALFORMED_EVENT: address topic has non-zero high bytes > throws MALFORMED_EVENT when tokenIn topic has non-zero padding",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:185:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MALFORMED_EVENT: FrameResult bool word invalid > throws MALFORMED_EVENT when FrameResult success is not 0 or 1",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:198:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MISSING_PRICE: price absent for counted swap token > throws MISSING_PRICE when tokenIn price is missing for a counted Swap",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:211:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MISSING_TOKEN_META: token meta absent for counted swap token > throws MISSING_TOKEN_META when tokenIn meta is missing for a counted Swap",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:224:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MISSING_REBASE_INDEX: rebasing token with no preceding index > throws MISSING_REBASE_INDEX from fixture case",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:234:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] DUPLICATE_EVENT_CONFLICT: conflicting events at same position > throws DUPLICATE_EVENT_CONFLICT from fixture case",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:246:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_FRAME_GRAPH: self-parent > throws INVALID_FRAME_GRAPH on self-referencing parent",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:258:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_FRAME_GRAPH: duplicate FrameResult > throws INVALID_FRAME_GRAPH on duplicate FrameResult for same frameId",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:268:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_FRAME_GRAPH: cycle > throws INVALID_FRAME_GRAPH on frame cycle",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:278:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MALFORMED_EVENT: RebaseIndex with wrong topic count > throws MALFORMED_EVENT when RebaseIndex has 3 topics instead of 2",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:349:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: registry is null > throws INVALID_INPUT when registry is null",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:361:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: registry entry with null value > throws INVALID_INPUT when a registry entry is null",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:371:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: registry entry with empty protocol > throws INVALID_INPUT when registry entry has empty protocol string",
+      "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:381:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: registry entry with invalid kind > throws INVALID_INPUT when registry entry has unrecognized kind",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:391:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    }
+  ],
+  "durationMs": 4453,
+  "fixturesSha256": "4aaa7b40310fc2706d825d7a3e05398af2e597435f2a4cbff2b7560a702ee02e"
+}

@@ -1,0 +1,517 @@
+{
+  "schema": "defi-event-adapter-rl/reward@1",
+  "binary": 0,
+  "granular": 0,
+  "status": "ok",
+  "categories": {
+    "happy": {
+      "passed": 0,
+      "total": 7,
+      "weight": 0.1
+    },
+    "multihop": {
+      "passed": 0,
+      "total": 10,
+      "weight": 0.15
+    },
+    "flash": {
+      "passed": 0,
+      "total": 9,
+      "weight": 0.15
+    },
+    "rebase": {
+      "passed": 0,
+      "total": 8,
+      "weight": 0.15
+    },
+    "frames": {
+      "passed": 0,
+      "total": 8,
+      "weight": 0.15
+    },
+    "precision": {
+      "passed": 0,
+      "total": 6,
+      "weight": 0.1
+    },
+    "integrity": {
+      "passed": 0,
+      "total": 7,
+      "weight": 0.05
+    },
+    "validation": {
+      "passed": 0,
+      "total": 29,
+      "weight": 0.1
+    },
+    "properties": {
+      "passed": 0,
+      "total": 8,
+      "weight": 0.05
+    }
+  },
+  "failed": [
+    {
+      "category": "multihop",
+      "test": "[multihop] 2-hop same protocol: only entry leg counts toward totalVolumeUSD > totalVolumeUSD equals first-leg USD only",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:15:20\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ada"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] 2-hop same protocol: only entry leg counts toward totalVolumeUSD > poolVolumes has entries for BOTH pools",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:22:20\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ada"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] 2-hop same protocol: only entry leg counts toward totalVolumeUSD > fees count on both legs",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:29:20\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ada"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] 3-hop same protocol: only first leg is entry > totalVolumeUSD equals first-leg USD only",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:39:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ada"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] 3-hop same protocol: only first leg is entry > poolVolumes has entries for all 3 pools",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:45:20\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ada"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] 3-hop same protocol: only first leg is entry > totalVolumeUSD < Σ poolVolumes",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:53:20\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ada"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] 2-hop cross-protocol: each protocol entry counts separately > both legs contribute to totalVolumeUSD (different protocols)",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:64:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ada"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] 2-hop cross-protocol: each protocol entry counts separately > protocolFees has entries for both protocols",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:70:20\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ada"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] broken continuation: tokenOut ≠ next tokenIn is not a continuation > both legs are entry legs when tokenOut ≠ next tokenIn",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:80:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ada"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] two independent swaps same pool in one tx > neither leg is a continuation; poolVolumes[pool] = sum of both",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:88:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ada"
+    },
+    {
+      "category": "flash",
+      "test": "[flash] flash loan with 2 swaps: principal excluded, premium as fee > totalVolumeUSD excludes flash-loan principal",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:98:20\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ada"
+    },
+    {
+      "category": "flash",
+      "test": "[flash] flash loan with 2 swaps: principal excluded, premium as fee > totalFeesUSD includes flash-loan premium",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:105:20\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "flash",
+      "test": "[flash] flash loan with 2 swaps: principal excluded, premium as fee > in-tx swaps count normally",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:112:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "flash",
+      "test": "[flash] flash loan with no swaps: premium only > totalVolumeUSD = 0",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:119:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "flash",
+      "test": "[flash] flash loan with no swaps: premium only > totalFeesUSD = flash-loan premium USD",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:125:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "flash",
+      "test": "[flash] flash loan with no swaps: premium only > protocolFees has entry for lending protocol",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:131:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "flash",
+      "test": "[flash] flash loan with no swaps: premium only > poolVolumes is empty",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:136:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "flash",
+      "test": "[flash] two flash loans in one tx > both premiums appear in totalFeesUSD",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:144:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "flash",
+      "test": "[flash] two flash loans in one tx > totalVolumeUSD = 0",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:149:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "rebase",
+      "test": "[rebase] stETH as tokenIn: volumes use underlying not shares > volume = underlying_amountIn * price / decimals",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:159:20\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "rebase",
+      "test": "[rebase] stETH as tokenIn: volumes use underlying not shares > fee = underlying_feeAmount * price / decimals",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:166:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "rebase",
+      "test": "[rebase] stETH as tokenOut: tokenIn not rebasing, vol/fee use raw tokenIn > volume uses WETH amountIn (not rebasing)",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:174:20\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "rebase",
+      "test": "[rebase] stETH as tokenOut: tokenIn not rebasing, vol/fee use raw tokenIn > fee uses WETH feeAmount (not rebasing)",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:181:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "rebase",
+      "test": "[rebase] two RebaseIndex events: use latest before swap logIndex > uses latest RebaseIndex with logIndex < swap logIndex",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:189:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "rebase",
+      "test": "[rebase] RebaseIndex after swap is ignored > uses only the RebaseIndex before the swap",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:197:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "rebase",
+      "test": "[rebase] RebaseIndex in failed frame is ignored > failed-frame index is not used; successful-frame index is used instead",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:205:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "rebase",
+      "test": "[rebase] no RebaseIndex before swap throws > throws MISSING_REBASE_INDEX when no preceding RebaseIndex exists",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:213:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] outer success + inner frame failed: inner swap dropped > swap in failed frame is not counted",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:225:20\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] outer success + inner frame failed: inner swap dropped > swap in root frame is counted normally",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:232:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] nested ancestor failure: child reports success but is dropped > child swap dropped because ancestor failed",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:240:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] failed frame with flash loan: premium not counted > flash loan in failed frame contributes no fees",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:248:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] no FrameResult = treated as success > swap in frame with no FrameResult is counted normally",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:256:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] duplicate FrameResult throws > throws INVALID_FRAME_GRAPH on duplicate FrameResult for same frameId",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:264:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] self-parent FrameResult throws > throws INVALID_FRAME_GRAPH on self-referencing parent",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:274:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] cycle in frame graph throws > throws INVALID_FRAME_GRAPH on frame cycle",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:284:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "precision",
+      "test": "[precision] uint256 max amount > usd = UINT256_MAX * price / 10^decimals without overflow",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:296:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "precision",
+      "test": "[precision] 0-decimal token > usd = amount * price (divisor = 1)",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:304:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "precision",
+      "test": "[precision] 24-decimal token > usd = amount * price / 10^24 without precision loss",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:312:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "precision",
+      "test": "[precision] price=1n (sub-cent price) > usd rounds correctly with tiny price",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:320:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "precision",
+      "test": "[precision] floors per leg, not on the aggregate > two legs each giving 0 sum to 0, not 1",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:328:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "precision",
+      "test": "[precision] price=0n is legal, contributes 0 USD > swap with zero-price token gives 0 volume and 0 fees",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:336:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "integrity",
+      "test": "[integrity] removed event replaced by re-mined replacement > removed original is dropped; replacement is used",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:346:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "integrity",
+      "test": "[integrity] identical duplicate log counted once > two identical events at same (txHash, logIndex) collapse to one",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:354:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "integrity",
+      "test": "[integrity] conflicting duplicate throws > throws DUPLICATE_EVENT_CONFLICT on conflicting events at same position",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:362:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "integrity",
+      "test": "[integrity] spoofed emitter ignored > swap from unregistered emitter contributes nothing",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:372:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "integrity",
+      "test": "[integrity] Swap from lending-pool ignored > Swap emitted by a lending-pool address is silently dropped",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:380:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "integrity",
+      "test": "[integrity] mixed-case keys work (case-insensitive lookups) > checksummed registry/prices keys yield same result as lowercase",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:388:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "integrity",
+      "test": "[integrity] mixed batch: all rules combined > 40-event batch with flash loan + 3-hop rebasing route + frames + spoofed + reorg",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:396:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "happy",
+      "test": "[happy] single-swap > computes correct volume and fees for a single-leg swap",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/happy-path.test.ts:10:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ada"
+    },
+    {
+      "category": "happy",
+      "test": "[happy] single-swap > output keys are lowercase",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/happy-path.test.ts:16:20\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ada"
+    },
+    {
+      "category": "happy",
+      "test": "[happy] single-swap > does not mutate the input",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/happy-path.test.ts:28:5\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adap"
+    },
+    {
+      "category": "happy",
+      "test": "[happy] multi-protocol aggregation > aggregates 5 independent swaps across 3 pools and 2 protocols",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/happy-path.test.ts:37:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ada"
+    },
+    {
+      "category": "happy",
+      "test": "[happy] multi-protocol aggregation > result is identical under 3 fixed permutations of events",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/happy-path.test.ts:66:22\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ada"
+    },
+    {
+      "category": "happy",
+      "test": "[happy] multi-protocol aggregation > does not mutate input",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/happy-path.test.ts:75:5\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adap"
+    },
+    {
+      "category": "happy",
+      "test": "[happy] empty input > returns all zeros and empty records for empty events",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/happy-path.test.ts:84:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ada"
+    },
+    {
+      "category": "properties",
+      "test": "[properties] all outputs are non-negative bigints > totalVolumeUSD, totalFeesUSD, all poolVolumes and protocolFees ≥ 0n",
+      "message": "Error: Property failed after 1 tests\n{ seed: 42, path: \"0:0:0\", endOnFailure: true }\nCounterexample: [{\"events\":[{\"txHash\":\"0xaabbccdd00000000000000000000000000000000000000000000000000000001\",\"logIndex\":0,\"blockNumber\":21000000,\"address\":\"0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640\",\"topics\":[\"0x4107"
+    },
+    {
+      "category": "properties",
+      "test": "[properties] permuting events gives the same result > any permutation of multi-tx events produces identical AdapterResult",
+      "message": "Error: Property failed after 1 tests\n{ seed: 42, path: \"0:0:0:0:0\", endOnFailure: true }\nCounterexample: [{\"events\":[{\"txHash\":\"0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"logIndex\":0,\"blockNumber\":21000000,\"address\":\"0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640\",\"topics\":[\"0x"
+    },
+    {
+      "category": "properties",
+      "test": "[properties] removed events are always excluded > adding a removed=true copy of an event produces the same result",
+      "message": "Error: Property failed after 1 tests\n{ seed: 42, path: \"0:0:0\", endOnFailure: true }\nCounterexample: [{\"events\":[{\"txHash\":\"0xaabbccdd00000000000000000000000000000000000000000000000000000003\",\"logIndex\":0,\"blockNumber\":21000000,\"address\":\"0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640\",\"topics\":[\"0x4107"
+    },
+    {
+      "category": "properties",
+      "test": "[properties] identical duplicate events are deduplicated > submitting the same event twice gives the same result as once",
+      "message": "Error: Property failed after 1 tests\n{ seed: 42, path: \"0:0:0\", endOnFailure: true }\nCounterexample: [{\"events\":[{\"txHash\":\"0xaabbccdd00000000000000000000000000000000000000000000000000000004\",\"logIndex\":0,\"blockNumber\":21000000,\"address\":\"0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640\",\"topics\":[\"0x4107"
+    },
+    {
+      "category": "properties",
+      "test": "[properties] protocolFees values sum to totalFeesUSD > sum of all protocolFees[p] equals totalFeesUSD for any single-swap input",
+      "message": "Error: Property failed after 1 tests\n{ seed: 42, path: \"0:0:0\", endOnFailure: true }\nCounterexample: [{\"events\":[{\"txHash\":\"0xaabbccdd00000000000000000000000000000000000000000000000000000005\",\"logIndex\":0,\"blockNumber\":21000000,\"address\":\"0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640\",\"topics\":[\"0x4107"
+    },
+    {
+      "category": "properties",
+      "test": "[properties] pool volumes keyed on the swap emitter pool > a single non-zero amountIn swap always produces a poolVolumes entry for its pool",
+      "message": "Error: Property failed after 1 tests\n{ seed: 42, path: \"0:0\", endOnFailure: true }\nCounterexample: [{\"input\":{\"events\":[{\"txHash\":\"0x0606060606060606060606060606060606060606060606060606060606060606\",\"logIndex\":0,\"blockNumber\":21000000,\"address\":\"0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640\",\"topics\":["
+    },
+    {
+      "category": "properties",
+      "test": "[properties] continuation leg adds pool volume only, not total volume > 2-hop route: totalVolumeUSD equals first leg volume, poolVolumes includes both legs",
+      "message": "Error: Property failed after 1 tests\n{ seed: 42, path: \"0:0\", endOnFailure: true }\nCounterexample: [1n]\nShrunk 1 time(s)\nGot TypeError: __vite_ssr_import_2__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/properties.test.ts:252:19\n    at Property.pre"
+    },
+    {
+      "category": "properties",
+      "test": "[properties] independent transactions are additive > processing two independent-tx inputs separately and adding equals processing them together",
+      "message": "Error: Property failed after 1 tests\n{ seed: 42, path: \"0:0:0\", endOnFailure: true }\nCounterexample: [{\"evA\":{\"txHash\":\"0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"logIndex\":0,\"blockNumber\":21000000,\"address\":\"0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640\",\"topics\":[\"0x4107b1eb"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: input not an object > throws INVALID_INPUT when input is null",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:72:8\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mod"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: events not an array > throws INVALID_INPUT when events is a string",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:81:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mod"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: price value is not a bigint > throws INVALID_INPUT when price is a string",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:91:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mod"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: price is negative > throws INVALID_INPUT when price is negative",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:101:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: logIndex not a non-negative integer > throws INVALID_INPUT when logIndex is negative",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:110:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: logIndex not a non-negative integer > throws INVALID_INPUT when logIndex is a float",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:117:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: removed is not a boolean > throws INVALID_INPUT when removed is a string",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:126:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: txHash is not hex > throws INVALID_INPUT when txHash contains non-hex chars",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:135:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: decimals out of range > throws INVALID_INPUT when decimals > 77",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:146:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MALFORMED_EVENT: Swap with wrong topic count > throws MALFORMED_EVENT when Swap has 3 topics instead of 4",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:160:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MALFORMED_EVENT: Swap with wrong data length > throws MALFORMED_EVENT when Swap data is too short",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:172:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MALFORMED_EVENT: address topic has non-zero high bytes > throws MALFORMED_EVENT when tokenIn topic has non-zero padding",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:185:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MALFORMED_EVENT: FrameResult bool word invalid > throws MALFORMED_EVENT when FrameResult success is not 0 or 1",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:198:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MISSING_PRICE: price absent for counted swap token > throws MISSING_PRICE when tokenIn price is missing for a counted Swap",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:211:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MISSING_TOKEN_META: token meta absent for counted swap token > throws MISSING_TOKEN_META when tokenIn meta is missing for a counted Swap",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:224:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MISSING_REBASE_INDEX: rebasing token with no preceding index > throws MISSING_REBASE_INDEX from fixture case",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:234:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] DUPLICATE_EVENT_CONFLICT: conflicting events at same position > throws DUPLICATE_EVENT_CONFLICT from fixture case",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:246:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_FRAME_GRAPH: self-parent > throws INVALID_FRAME_GRAPH on self-referencing parent",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:258:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_FRAME_GRAPH: duplicate FrameResult > throws INVALID_FRAME_GRAPH on duplicate FrameResult for same frameId",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:268:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_FRAME_GRAPH: cycle > throws INVALID_FRAME_GRAPH on frame cycle",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:278:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] missing price for spoofed/ignored emitter does NOT throw > does not throw when price is absent for token in spoofed-only event",
+      "message": "AssertionError: expected [Function] to not throw an error but 'TypeError: __vite_ssr_import_1__.calc…' was thrown\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/expect/dist/index.js:1509:21)\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adap"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] missing price for Swap from lending-pool does NOT throw > does not throw when price is absent for token in Swap from lending-pool (kind mismatch)",
+      "message": "AssertionError: expected [Function] to not throw an error but 'TypeError: __vite_ssr_import_1__.calc…' was thrown\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/expect/dist/index.js:1509:21)\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adap"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] unknown extra fields in input are tolerated > does not throw on extra fields in input object",
+      "message": "AssertionError: expected [Function] to not throw an error but 'TypeError: __vite_ssr_import_1__.calc…' was thrown\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/expect/dist/index.js:1509:21)\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adap"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MALFORMED_EVENT: RebaseIndex with wrong topic count > throws MALFORMED_EVENT when RebaseIndex has 3 topics instead of 2",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:349:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: registry is null > throws INVALID_INPUT when registry is null",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:361:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: registry entry with null value > throws INVALID_INPUT when a registry entry is null",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:371:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: registry entry with empty protocol > throws INVALID_INPUT when registry entry has empty protocol string",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:381:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: registry entry with invalid kind > throws INVALID_INPUT when registry entry has unrecognized kind",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:391:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MALFORMED_EVENT: FlashLoan from dex-pool is ignored, not malformed > ignores FlashLoan from dex-pool (kind mismatch) without throwing",
+      "message": "AssertionError: expected [Function] to not throw an error but 'TypeError: __vite_ssr_import_1__.calc…' was thrown\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/expect/dist/index.js:1509:21)\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adap"
+    }
+  ],
+  "durationMs": 1444,
+  "fixturesSha256": "4aaa7b40310fc2706d825d7a3e05398af2e597435f2a4cbff2b7560a702ee02e"
+}

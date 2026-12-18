@@ -1,0 +1,56 @@
+{
+  "schema": "defi-event-adapter-rl/reward@1",
+  "binary": 1,
+  "granular": 0,
+  "status": "ok",
+  "categories": {
+    "happy": {
+      "passed": 0,
+      "total": 0,
+      "weight": 0.1
+    },
+    "multihop": {
+      "passed": 0,
+      "total": 0,
+      "weight": 0.15
+    },
+    "flash": {
+      "passed": 0,
+      "total": 0,
+      "weight": 0.15
+    },
+    "rebase": {
+      "passed": 0,
+      "total": 0,
+      "weight": 0.15
+    },
+    "frames": {
+      "passed": 0,
+      "total": 0,
+      "weight": 0.15
+    },
+    "precision": {
+      "passed": 0,
+      "total": 0,
+      "weight": 0.1
+    },
+    "integrity": {
+      "passed": 0,
+      "total": 0,
+      "weight": 0.05
+    },
+    "validation": {
+      "passed": 0,
+      "total": 0,
+      "weight": 0.1
+    },
+    "properties": {
+      "passed": 0,
+      "total": 0,
+      "weight": 0.05
+    }
+  },
+  "failed": [],
+  "durationMs": 2712,
+  "fixturesSha256": "4aaa7b40310fc2706d825d7a3e05398af2e597435f2a4cbff2b7560a702ee02e"
+}

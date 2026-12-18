@@ -1,0 +1,7 @@
+{
+  "model": "nvidia/nemotron-3.5-super-vl:free",
+  "status": "done",
+  "granular": 0,
+  "durationMs": 157787,
+  "runAt": "2026-12-18T23:37:35.958Z"
+}

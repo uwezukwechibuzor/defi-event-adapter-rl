@@ -1,0 +1,7 @@
+{
+  "model": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+  "status": "done",
+  "granular": 0,
+  "durationMs": 123585,
+  "runAt": "2026-12-18T23:37:03.927Z"
+}

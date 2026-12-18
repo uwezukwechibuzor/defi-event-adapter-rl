@@ -1,52 +1,133 @@
 import { toEventSelector } from 'viem';
 import { AdapterValidationError } from './errors.js';
-import type { AdapterInput, AdapterResult, EVMLog } from './types.js';
+import type { AdapterInput, AdapterResult } from './types.js';
 
-// Constants for Event Selectors
-const SWAP_TOPIC0 = toEventSelector(
-  'Swap(address indexed tokenIn,address indexed tokenOut,address indexed recipient,uint256 amountIn,uint256 amountOut,uint256 feeAmount,bytes32 frameId)'
-);
-const FLASH_LOAN_TOPIC0 = toEventSelector(
-  'FlashLoan(address indexed receiver,address indexed asset,uint256 amount,uint256 premium,bytes32 frameId)'
-);
-const REBASE_INDEX_TOPIC0 = toEventSelector(
-  'RebaseIndex(address indexed token,uint256 index,bytes32 frameId)'
-);
-const FRAME_RESULT_TOPIC0 = toEventSelector(
-  'FrameResult(bytes32 indexed frameId,bytes32 indexed parentFrameId,bool success)'
-);
+const SELECTORS = {
+  Swap: toEventSelector(
+    'Swap(address indexed tokenIn,address indexed tokenOut,address indexed recipient,uint256 amountIn,uint256 amountOut,uint256 feeAmount,bytes32 frameId)'
+  ),
+  FlashLoan: toEventSelector(
+    'FlashLoan(address indexed receiver,address indexed asset,uint256 amount,uint256 premium,bytes32 frameId)'
+  ),
+  RebaseIndex: toEventSelector(
+    'RebaseIndex(address indexed token,uint256 index,bytes32 frameId)'
+  ),
+  FrameResult: toEventSelector(
+    'FrameResult(bytes32 indexed frameId,bytes32 indexed parentFrameId,bool success)'
+  ),
+};
 
 const ZERO_FRAME = '0x0000000000000000000000000000000000000000000000000000000000000000';
 
-// Helper: lowercase hex
 function lower(str: string): string {
   return str.toLowerCase();
 }
 
-// Helper: validate hex string & 0x prefix
-function isValidHex(str: string): boolean {
-  return /^0x[0-9a-fA-F]*$/.test(str);
+function normalizeHex(hex: string): string {
+  if (!hex.startsWith('0x')) return lower(hex);
+  return '0x' + lower(hex.slice(2));
 }
 
-// Helper: check address padding (high 12 bytes must be zero -> starts with 0x000000000000000000000000)
-function isZeroPaddedAddress(topic: string): boolean {
-  if (!topic.startsWith('0x') || topic.length !== 66) return false;
-  const padding = topic.slice(2, 26);
-  return padding === '000000000000000000000000';
-}
-
-function hexToBigInt(hex: string): bigint {
-  if (!isValidHex(hex)) {
-    throw new AdapterValidationError('MALFORMED_EVENT', 'Invalid hex format');
+function parseHexToBigInt(hex: string): bigint {
+  if (!hex.startsWith('0x')) {
+    throw new AdapterValidationError('MALFORMED_EVENT', 'Hex string must start with 0x');
   }
-  return BigInt(hex);
+  try {
+    return BigInt(hex);
+  } catch {
+    throw new AdapterValidationError('MALFORMED_EVENT', 'Invalid hex string');
+  }
 }
 
-// Extract 32-byte word from data at word index (0-indexed)
-function getDataWord(data: string, wordIndex: number): string {
-  const start = 2 + wordIndex * 64;
-  return '0x' + data.slice(start, start + 64);
+function validateAddressTopic(topic: string): void {
+  if (!topic || !topic.startsWith('0x') || topic.length !== 66) {
+    throw new AdapterValidationError('MALFORMED_EVENT', 'Invalid address topic length');
+  }
+  // Check high 12 bytes are zero: 0x + 24 hex chars (12 bytes)
+  const high12Bytes = topic.slice(2, 26);
+  if (high12Bytes !== '000000000000000000000000') {
+    throw new AdapterValidationError('MALFORMED_EVENT', 'Address topic high 12 bytes must be zero');
+  }
 }
+
+function extractAddressFromTopic(topic: string): string {
+  validateAddressTopic(topic);
+  return '0x' + topic.slice(26);
+}
+
+function validateDataWord(word: string): void {
+  if (!word || word.length !== 64) {
+    throw new AdapterValidationError('MALFORMED_EVENT', 'Invalid data word length');
+  }
+  if (!/^[0-9a-fA-F]{64}$/.test(word)) {
+    throw new AdapterValidationError('MALFORMED_EVENT', 'Invalid hex in data word');
+  }
+}
+
+function decodeDataWords(data: string, count: number): string[] {
+  if (!data.startsWith('0x')) {
+    throw new AdapterValidationError('MALFORMED_EVENT', 'Data must start with 0x');
+  }
+  const hex = data.slice(2);
+  if (hex.length !== count * 64) {
+    throw new AdapterValidationError('MALFORMED_EVENT', 'Data length does not match word count');
+  }
+  const words: string[] = [];
+  for (let i = 0; i < count; i++) {
+    const word = hex.slice(i * 64, (i + 1) * 64);
+    validateDataWord(word);
+    words.push('0x' + word);
+  }
+  return words;
+}
+
+interface ParsedSwap {
+  type: 'Swap';
+  txHash: string;
+  logIndex: number;
+  emitter: string;
+  tokenIn: string;
+  tokenOut: string;
+  recipient: string;
+  amountIn: bigint;
+  amountOut: bigint;
+  feeAmount: bigint;
+  frameId: string;
+  protocol: string;
+}
+
+interface ParsedFlashLoan {
+  type: 'FlashLoan';
+  txHash: string;
+  logIndex: number;
+  emitter: string;
+  receiver: string;
+  asset: string;
+  amount: bigint;
+  premium: bigint;
+  frameId: string;
+  protocol: string;
+}
+
+interface ParsedRebaseIndex {
+  type: 'RebaseIndex';
+  txHash: string;
+  logIndex: number;
+  token: string;
+  index: bigint;
+  frameId: string;
+}
+
+interface ParsedFrameResult {
+  type: 'FrameResult';
+  txHash: string;
+  logIndex: number;
+  frameId: string;
+  parentFrameId: string;
+  success: boolean;
+}
+
+type ParsedEvent = ParsedSwap | ParsedFlashLoan | ParsedRebaseIndex | ParsedFrameResult;
 
 export function calculateFeesAndVolume(input: AdapterInput): AdapterResult {
   // 1. Validate input shape
@@ -54,443 +135,456 @@ export function calculateFeesAndVolume(input: AdapterInput): AdapterResult {
     throw new AdapterValidationError('INVALID_INPUT', 'Input must be an object');
   }
   if (!Array.isArray(input.events)) {
-    throw new AdapterValidationError('INVALID_INPUT', 'events must be an array');
+    throw new AdapterValidationError('INVALID_INPUT', 'input.events must be an array');
   }
   if (!input.prices || typeof input.prices !== 'object') {
-    throw new AdapterValidationError('INVALID_INPUT', 'prices must be an object');
+    throw new AdapterValidationError('INVALID_INPUT', 'input.prices must be an object');
   }
   if (!input.tokens || typeof input.tokens !== 'object') {
-    throw new AdapterValidationError('INVALID_INPUT', 'tokens must be an object');
+    throw new AdapterValidationError('INVALID_INPUT', 'input.tokens must be an object');
   }
   if (!input.registry || typeof input.registry !== 'object') {
-    throw new AdapterValidationError('INVALID_INPUT', 'registry must be an object');
+    throw new AdapterValidationError('INVALID_INPUT', 'input.registry must be an object');
   }
 
   // Validate prices
-  const normalizedPrices: Record<string, bigint> = {};
-  for (const [k, v] of Object.entries(input.prices)) {
-    if (typeof v !== 'bigint' || v < 0n) {
+  for (const [token, price] of Object.entries(input.prices)) {
+    if (typeof price !== 'bigint' || price < 0n) {
       throw new AdapterValidationError('INVALID_INPUT', 'Price must be a bigint >= 0n');
     }
-    normalizedPrices[lower(k)] = v;
   }
 
   // Validate tokens
-  const normalizedTokens: Record<string, { decimals: number; rebasing?: boolean }> = {};
-  for (const [k, meta] of Object.entries(input.tokens)) {
+  for (const [token, meta] of Object.entries(input.tokens)) {
     if (!meta || typeof meta.decimals !== 'number' || !Number.isInteger(meta.decimals) || meta.decimals < 0 || meta.decimals > 77) {
-      throw new AdapterValidationError('INVALID_INPUT', 'Invalid token decimals');
+      throw new AdapterValidationError('INVALID_INPUT', 'Token decimals must be an integer between 0 and 77');
     }
-    normalizedTokens[lower(k)] = { decimals: meta.decimals, rebasing: !!meta.rebasing };
   }
 
-  // Validate registry
-  const normalizedRegistry: Record<string, { protocol: string; kind: string }> = {};
-  for (const [k, reg] of Object.entries(input.registry)) {
-    if (!reg || typeof reg.protocol !== 'string' || typeof reg.kind !== 'string') {
+  // Build normalized registry and prices/tokens maps (lowercase keys)
+  const registryMap = new Map<string, { protocol: string; kind: string }>();
+  for (const [addr, info] of Object.entries(input.registry)) {
+    if (!info || typeof info.protocol !== 'string' || typeof info.kind !== 'string') {
       throw new AdapterValidationError('INVALID_INPUT', 'Invalid registry entry');
     }
-    normalizedRegistry[lower(k)] = { protocol: lower(reg.protocol), kind: reg.kind };
+    registryMap.set(lower(addr), { protocol: lower(info.protocol), kind: lower(info.kind) });
   }
 
-  // 2. Drop removed events
-  const nonRemovedEvents = input.events.filter(e => !e.removed);
+  const pricesMap = new Map<string, bigint>();
+  for (const [addr, price] of Object.entries(input.prices)) {
+    pricesMap.set(lower(addr), price);
+  }
 
-  // 3. Deduplicate
-  const seenEvents = new Map<string, EVMLog>();
-  const deduplicatedEvents: EVMLog[] = [];
+  const tokensMap = new Map<string, { decimals: number; rebasing?: boolean }>();
+  for (const [addr, meta] of Object.entries(input.tokens)) {
+    tokensMap.set(lower(addr), meta);
+  }
 
-  for (const ev of nonRemovedEvents) {
-    if (!ev.txHash || typeof ev.logIndex !== 'number' || !ev.address || !Array.isArray(ev.topics)) {
-      throw new AdapterValidationError('INVALID_INPUT', 'Invalid event structure');
+  // 2. Drop removed events & 3. Deduplicate
+  const dedupMap = new Map<string, { raw: any; normalizedKey: string }>();
+
+  for (const ev of input.events) {
+    if (!ev || ev.removed === true) {
+      continue;
     }
-    const txHashLower = lower(ev.txHash);
-    const key = `${txHashLower}-${ev.logIndex}`;
+    if (typeof ev.txHash !== 'string' || typeof ev.logIndex !== 'number' || typeof ev.address !== 'string' || !Array.isArray(ev.topics)) {
+      throw new AdapterValidationError('INVALID_INPUT', 'Event missing required base fields');
+    }
 
-    // Normalize event fields for deep comparison
-    const normalizedEv: EVMLog = {
-      ...ev,
-      txHash: txHashLower,
+    const txHashNorm = lower(ev.txHash);
+    const logIndex = ev.logIndex;
+    const dedupKey = `${txHashNorm}-${logIndex}`;
+
+    // Normalize all hex fields for conflict checking
+    const normalizedEv = {
+      txHash: txHashNorm,
+      logIndex,
       address: lower(ev.address),
-      topics: ev.topics.map(t => lower(t)),
-      data: lower(ev.data || '0x')
+      topics: ev.topics.map((t: string) => normalizeHex(t)),
+      data: normalizeHex(ev.data || '0x'),
     };
 
-    if (seenEvents.has(key)) {
-      const existing = seenEvents.get(key)!;
+    const existing = dedupMap.get(dedupKey);
+    if (existing) {
       // Check if identical after normalization
-      if (
-        existing.address !== normalizedEv.address ||
-        existing.data !== normalizedEv.data ||
-        existing.topics.length !== normalizedEv.topics.length ||
-        existing.topics.some((t, i) => t !== normalizedEv.topics[i])
-      ) {
+      const exNorm = existing.raw;
+      const isIdentical =
+        exNorm.address === normalizedEv.address &&
+        exNorm.topics.length === normalizedEv.topics.length &&
+        exNorm.topics.every((t: string, i: number) => t === normalizedEv.topics[i]) &&
+        exNorm.data === normalizedEv.data;
+
+      if (!isIdentical) {
         throw new AdapterValidationError('DUPLICATE_EVENT_CONFLICT', 'Conflicting events at same txHash and logIndex');
       }
     } else {
-      seenEvents.set(key, normalizedEv);
-      deduplicatedEvents.push(normalizedEv);
+      dedupMap.set(dedupKey, { raw: normalizedEv, original: ev });
     }
   }
 
-  // 4. Filter by registry and topic0
-  const filteredEvents: { ev: EVMLog; kind: string; protocol: string }[] = [];
+  const filteredEvents: ParsedEvent[] = [];
 
-  for (const ev of deduplicatedEvents) {
+  // 4. Filter by registry and topic0, 5. Validate layout
+  for (const { original: ev } of dedupMap.values()) {
     const emitter = lower(ev.address);
-    const reg = normalizedRegistry[emitter];
-    if (!reg) continue;
+    const regInfo = registryMap.get(emitter);
+    if (!regInfo) {
+      continue; // Not in registry, ignore
+    }
 
-    const topic0 = ev.topics[0];
-    if (!topic0) continue;
+    const topics = ev.topics;
+    if (topics.length === 0) continue;
+    const topic0 = topics[0];
 
-    let expectedKind = '';
-    if (topic0 === SWAP_TOPIC0) expectedKind = 'dex-pool';
-    else if (topic0 === FLASH_LOAN_TOPIC0) expectedKind = 'lending-pool';
-    else if (topic0 === REBASE_INDEX_TOPIC0 || topic0 === FRAME_RESULT_TOPIC0) {
-      // RebaseIndex and FrameResult can be emitted by any registered emitter
-      expectedKind = reg.kind;
+    const txHash = lower(ev.txHash);
+    const logIndex = ev.logIndex;
+
+    if (topic0 === SELECTORS.Swap) {
+      if (regInfo.kind !== 'dex-pool') {
+        continue; // Emitter kind mismatch
+      }
+      if (topics.length !== 4) {
+        throw new AdapterValidationError('MALFORMED_EVENT', 'Swap must have 4 topics', { txHash, logIndex });
+      }
+      const tokenIn = extractAddressFromTopic(topics[1]);
+      const tokenOut = extractAddressFromTopic(topics[2]);
+      const recipient = extractAddressFromTopic(topics[3]);
+
+      const dataWords = decodeDataWords(ev.data, 4);
+      const amountIn = parseHexToBigInt(dataWords[0]);
+      const amountOut = parseHexToBigInt(dataWords[1]);
+      const feeAmount = parseHexToBigInt(dataWords[2]);
+      const frameId = normalizeHex(dataWords[3]);
+
+      filteredEvents.push({
+        type: 'Swap',
+        txHash,
+        logIndex,
+        emitter,
+        tokenIn,
+        tokenOut,
+        recipient,
+        amountIn,
+        amountOut,
+        feeAmount,
+        frameId,
+        protocol: regInfo.protocol,
+      });
+    } else if (topic0 === SELECTORS.FlashLoan) {
+      if (regInfo.kind !== 'lending-pool') {
+        continue; // Emitter kind mismatch
+      }
+      if (topics.length !== 3) {
+        throw new AdapterValidationError('MALFORMED_EVENT', 'FlashLoan must have 3 topics', { txHash, logIndex });
+      }
+      const receiver = extractAddressFromTopic(topics[1]);
+      const asset = extractAddressFromTopic(topics[2]);
+
+      const dataWords = decodeDataWords(ev.data, 3);
+      const amount = parseHexToBigInt(dataWords[0]);
+      const premium = parseHexToBigInt(dataWords[1]);
+      const frameId = normalizeHex(dataWords[2]);
+
+      filteredEvents.push({
+        type: 'FlashLoan',
+        txHash,
+        logIndex,
+        emitter,
+        receiver,
+        asset,
+        amount,
+        premium,
+        frameId,
+        protocol: regInfo.protocol,
+      });
+    } else if (topic0 === SELECTORS.RebaseIndex) {
+      if (topics.length !== 2) {
+        throw new AdapterValidationError('MALFORMED_EVENT', 'RebaseIndex must have 2 topics', { txHash, logIndex });
+      }
+      const token = extractAddressFromTopic(topics[1]);
+
+      const dataWords = decodeDataWords(ev.data, 2);
+      const index = parseHexToBigInt(dataWords[0]);
+      const frameId = normalizeHex(dataWords[1]);
+
+      filteredEvents.push({
+        type: 'RebaseIndex',
+        txHash,
+        logIndex,
+        token,
+        index,
+        frameId,
+      });
+    } else if (topic0 === SELECTORS.FrameResult) {
+      if (topics.length !== 3) {
+        throw new AdapterValidationError('MALFORMED_EVENT', 'FrameResult must have 3 topics', { txHash, logIndex });
+      }
+      const frameId = normalizeHex(topics[1]);
+      const parentFrameId = normalizeHex(topics[2]);
+
+      const dataWords = decodeDataWords(ev.data, 1);
+      const successWord = parseHexToBigInt(dataWords[0]);
+      if (successWord !== 0n && successWord !== 1n) {
+        throw new AdapterValidationError('MALFORMED_EVENT', 'FrameResult success must be boolean 0 or 1', { txHash, logIndex });
+      }
+      const success = successWord === 1n;
+
+      filteredEvents.push({
+        type: 'FrameResult',
+        txHash,
+        logIndex,
+        frameId,
+        parentFrameId,
+        success,
+      });
     } else {
+      // Unknown topic0, ignore
       continue;
-    }
-
-    if (reg.kind !== expectedKind) continue;
-
-    filteredEvents.push({ ev, kind: reg.kind, protocol: reg.protocol });
-  }
-
-  // 5. Validate layout for filtered events
-  for (const { ev, kind } of filteredEvents) {
-    const topic0 = ev.topics[0];
-    const data = ev.data || '0x';
-
-    // Validate hex format for data and topics
-    if (!isValidHex(data) || data.length % 2 !== 0) {
-      throw new AdapterValidationError('MALFORMED_EVENT', 'Invalid data hex', { txHash: ev.txHash, logIndex: ev.logIndex });
-    }
-    for (const t of ev.topics) {
-      if (!isValidHex(t) || t.length !== 66) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'Invalid topic hex', { txHash: ev.txHash, logIndex: ev.logIndex });
-      }
-    }
-
-    if (topic0 === SWAP_TOPIC0) {
-      // Swap: 4 topics, 4 data words
-      if (ev.topics.length !== 4) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'Swap topic count mismatch', { txHash: ev.txHash, logIndex: ev.logIndex });
-      }
-      if (data.length !== 2 + 64 * 4) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'Swap data length mismatch', { txHash: ev.txHash, logIndex: ev.logIndex });
-      }
-      // Check address topics (topics 1, 2, 3)
-      for (let i = 1; i <= 3; i++) {
-        if (!isZeroPaddedAddress(ev.topics[i])) {
-          throw new AdapterValidationError('MALFORMED_EVENT', 'Address topic not zero padded', { txHash: ev.txHash, logIndex: ev.logIndex });
-        }
-      }
-    } else if (topic0 === FLASH_LOAN_TOPIC0) {
-      // FlashLoan: 3 topics, 3 data words
-      if (ev.topics.length !== 3) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'FlashLoan topic count mismatch', { txHash: ev.txHash, logIndex: ev.logIndex });
-      }
-      if (data.length !== 2 + 64 * 3) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'FlashLoan data length mismatch', { txHash: ev.txHash, logIndex: ev.logIndex });
-      }
-      for (let i = 1; i <= 2; i++) {
-        if (!isZeroPaddedAddress(ev.topics[i])) {
-          throw new AdapterValidationError('MALFORMED_EVENT', 'Address topic not zero padded', { txHash: ev.txHash, logIndex: ev.logIndex });
-        }
-      }
-    } else if (topic0 === REBASE_INDEX_TOPIC0) {
-      // RebaseIndex: 2 topics, 2 data words
-      if (ev.topics.length !== 2) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'RebaseIndex topic count mismatch', { txHash: ev.txHash, logIndex: ev.logIndex });
-      }
-      if (data.length !== 2 + 64 * 2) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'RebaseIndex data length mismatch', { txHash: ev.txHash, logIndex: ev.logIndex });
-      }
-      if (!isZeroPaddedAddress(ev.topics[1])) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'Address topic not zero padded', { txHash: ev.txHash, logIndex: ev.logIndex });
-      }
-    } else if (topic0 === FRAME_RESULT_TOPIC0) {
-      // FrameResult: 3 topics, 1 data word (bool)
-      if (ev.topics.length !== 3) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'FrameResult topic count mismatch', { txHash: ev.txHash, logIndex: ev.logIndex });
-      }
-      if (data.length !== 2 + 64 * 1) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'FrameResult data length mismatch', { txHash: ev.txHash, logIndex: ev.logIndex });
-      }
-      // Check bool word: 0x00...0 or 0x00...1
-      const boolWord = getDataWord(data, 0);
-      if (boolWord !== '0x0000000000000000000000000000000000000000000000000000000000000000' &&
-          boolWord !== '0x0000000000000000000000000000000000000000000000000000000000000001') {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'Invalid boolean data word', { txHash: ev.txHash, logIndex: ev.logIndex });
-      }
     }
   }
 
   // 6. Group and order by tx
-  const txGroups = new Map<string, typeof filteredEvents>();
-  for (const item of filteredEvents) {
-    const txHash = item.ev.txHash;
-    if (!txGroups.has(txHash)) {
-      txGroups.set(txHash, []);
+  const txMap = new Map<string, ParsedEvent[]>();
+  for (const ev of filteredEvents) {
+    let list = txMap.get(ev.txHash);
+    if (!list) {
+      list = [];
+      txMap.set(ev.txHash, list);
     }
-    txGroups.get(txHash)!.push(item);
+    list.push(ev);
   }
 
-  for (const [txHash, items] of txGroups.entries()) {
-    items.sort((a, b) => a.ev.logIndex - b.ev.logIndex);
-  }
+  const allProcessedEvents: ParsedEvent[] = [];
 
-  // Results accumulators
-  let totalVolumeUSD = 0n;
-  let totalFeesUSD = 0n;
-  const protocolFees: Record<string, bigint> = {};
-  const poolVolumes: Record<string, bigint> = {};
+  for (const [txHash, eventsInTx] of txMap.entries()) {
+    eventsInTx.sort((a, b) => a.logIndex - b.logIndex);
 
-  function addProtocolFee(proto: string, amount: bigint) {
-    if (!protocolFees[proto]) protocolFees[proto] = 0n;
-    protocolFees[proto] += amount;
-  }
-
-  function addPoolVolume(pool: string, amount: bigint) {
-    if (!poolVolumes[pool]) poolVolumes[pool] = 0n;
-    poolVolumes[pool] += amount;
-  }
-
-  // Process transaction by transaction
-  for (const [txHash, items] of txGroups.entries()) {
-    // 7. Resolve frames for this transaction
-    // Collect FrameResults
+    // 7. Resolve frames per transaction
+    // Build FrameResult map & parent graph for this tx
     const frameResults = new Map<string, { success: boolean; parentFrameId: string; logIndex: number }>();
-    for (const item of items) {
-      if (item.ev.topics[0] === FRAME_RESULT_TOPIC0) {
-        const frameId = lower(item.ev.topics[1]);
-        const parentFrameId = lower(item.ev.topics[2]);
-        const success = getDataWord(item.ev.data, 0).endsWith('1');
-
-        if (frameId === parentFrameId) {
-          throw new AdapterValidationError('INVALID_FRAME_GRAPH', 'Frame cannot be its own parent', { txHash, logIndex: item.ev.logIndex });
+    
+    for (const ev of eventsInTx) {
+      if (ev.type === 'FrameResult') {
+        if (ev.frameId === ev.parentFrameId) {
+          throw new AdapterValidationError('INVALID_FRAME_GRAPH', 'Self-referencing frame parent', { txHash, logIndex: ev.logIndex });
         }
-        if (frameResults.has(frameId)) {
-          throw new AdapterValidationError('INVALID_FRAME_GRAPH', 'Duplicate FrameResult for frameId', { txHash, logIndex: item.ev.logIndex });
+        if (frameResults.has(ev.frameId)) {
+          throw new AdapterValidationError('INVALID_FRAME_GRAPH', 'Duplicate FrameResult for frameId', { txHash, logIndex: ev.logIndex });
         }
-        frameResults.set(frameId, { success, parentFrameId, logIndex: item.ev.logIndex });
-      }
-    }
-
-    // Check cycles and compute effective success
-    // Build ancestry and check cycles
-    const frameEffectiveSuccess = new Map<string, boolean>();
-
-    function resolveFrameSuccess(fId: string, visiting: Set<string>): boolean {
-      if (fId === ZERO_FRAME) return true;
-      if (frameEffectiveSuccess.has(fId)) return frameEffectiveSuccess.get(fId)!;
-
-      if (visiting.has(fId)) {
-        throw new AdapterValidationError('INVALID_FRAME_GRAPH', 'Cycle detected in frame graph', { txHash });
-      }
-      visiting.add(fId);
-
-      const res = frameResults.get(fId);
-      if (!res) {
-        // No FrameResult = treated as successful and direct child of root
-        visiting.delete(fId);
-        frameEffectiveSuccess.set(fId, true);
-        return true;
-      }
-
-      const parentSuccess = resolveFrameSuccess(res.parentFrameId, visiting);
-      const effective = res.success && parentSuccess;
-
-      visiting.delete(fId);
-      frameEffectiveSuccess.set(fId, effective);
-      return effective;
-    }
-
-    for (const fId of frameResults.keys()) {
-      resolveFrameSuccess(fId, new Set());
-    }
-
-    // Helper to check if an event's frame is successful
-    // Extract frameId from event
-    // Swap: topic[3] is frameId
-    // FlashLoan: topic[2] is frameId
-    // RebaseIndex: topic[2] is frameId
-    function getEventFrameId(ev: EVMLog): string {
-      const t0 = ev.topics[0];
-      if (t0 === SWAP_TOPIC0) return lower(ev.topics[3]);
-      if (t0 === FLASH_LOAN_TOPIC0) return lower(ev.topics[2]);
-      if (t0 === REBASE_INDEX_TOPIC0) return lower(ev.topics[2]);
-      return ZERO_FRAME;
-    }
-
-    function isEventFrameSuccessful(ev: EVMLog): boolean {
-      const fId = getEventFrameId(ev);
-      if (fId === ZERO_FRAME) return true;
-      const res = frameResults.get(fId);
-      if (!res) return true; // no FrameResult -> success
-      return resolveFrameSuccess(fId, new Set());
-    }
-
-    // Filter items to only those in effectively successful frames (except FrameResult itself which is meta)
-    const validItems = items.filter(item => {
-      if (item.ev.topics[0] === FRAME_RESULT_TOPIC0) return false; // meta event
-      return isEventFrameSuccessful(item.ev);
-    });
-
-    // 8. Rebasing tokens & index resolution
-    // Pre-collect rebase indexes in this tx that are in successful frames
-    const rebaseIndexes: { token: string; index: bigint; logIndex: number }[] = [];
-    for (const item of items) {
-      if (item.ev.topics[0] === REBASE_INDEX_TOPIC0) {
-        const token = lower(item.ev.topics[1]);
-        const index = hexToBigInt(getDataWord(item.ev.data, 0));
-        rebaseIndexes.push({ token, index, logIndex: item.ev.logIndex });
-      }
-    }
-
-    function getLatestRebaseIndex(token: string, currentLogIndex: number, ev: EVMLog): bigint {
-      // Find latest RebaseIndex for token with logIndex < currentLogIndex
-      let latest: bigint | null = null;
-      for (const ri of rebaseIndexes) {
-        if (ri.token === token && ri.logIndex < currentLogIndex) {
-          latest = ri.index;
-        }
-      }
-      if (latest === null) {
-        throw new AdapterValidationError('MISSING_REBASE_INDEX', 'Missing rebase index for rebasing token', {
-          txHash,
+        frameResults.set(ev.frameId, {
+          success: ev.success,
+          parentFrameId: ev.parentFrameId,
           logIndex: ev.logIndex,
-          token
         });
       }
-      return latest;
     }
 
-    function convertAmount(amount: bigint, token: string, currentLogIndex: number, ev: EVMLog): bigint {
-      const meta = normalizedTokens[token];
-      if (meta && meta.rebasing) {
-        const index = getLatestRebaseIndex(token, currentLogIndex, ev);
-        return (amount * index) / (10n ** 27n);
-      }
-      return amount;
-    }
+    // Check cycles and compute effective success for all frames in this tx
+    const effectiveSuccessCache = new Map<string, boolean>();
 
-    // Helper to compute USD per leg
-    function computeLegUSD(amount: bigint, token: string, ev: EVMLog): bigint {
-      const tokenLower = lower(token);
-      const price = normalizedPrices[tokenLower];
-      const tokenMeta = normalizedTokens[tokenLower];
+    const getFrameEffectiveSuccess = (frameId: string, visiting = new Set<string>(): Set<string>): boolean => {
+      if (frameId === ZERO_FRAME) return true;
+      if (effectiveSuccessCache.has(frameId)) return effectiveSuccessCache.get(frameId)!;
 
-      if (price === undefined) {
-        throw new AdapterValidationError('MISSING_PRICE', `Missing price for token ${token}`, { txHash, logIndex: ev.logIndex, token: tokenLower });
+      if (visiting.has(frameId)) {
+        throw new AdapterValidationError('INVALID_FRAME_GRAPH', 'Cycle detected in frame graph', { txHash });
       }
-      if (!tokenMeta) {
-        throw new AdapterValidationError('MISSING_TOKEN_META', `Missing token meta for token ${token}`, { txHash, logIndex: ev.logIndex, token: tokenLower });
+      visiting.add(frameId);
+
+      const res = frameResults.get(frameId);
+      let success = true;
+      let parent = ZERO_FRAME;
+
+      if (res) {
+        success = res.success;
+        parent = res.parentFrameId;
       }
 
-      // usd = amount * prices[token] / 10n ** decimals
-      return (amount * price) / (10n ** BigInt(tokenMeta.decimals));
+      const parentSuccess = getFrameEffectiveSuccess(parent, visiting);
+      const effective = success && parentSuccess;
+
+      visiting.delete(frameId);
+      effectiveSuccessCache.set(frameId, effective);
+      return effective;
+    };
+
+    // Evaluate effective success for all declared frames to check cycles proactively
+    for (const frameId of frameResults.keys()) {
+      getFrameEffectiveSuccess(frameId);
     }
 
-    // 9. Detect route continuations & 10. Price and aggregate
-    // Track counted swap legs for multi-hop detection
-    interface CountedSwap {
-      pool: string;
-      protocol: string;
-      tokenIn: string;
-      tokenOut: string;
-      recipient: string;
-      amountInUSD: bigint;
-      logIndex: number;
+    // Filter events by effective frame success
+    const validInTx: ParsedEvent[] = [];
+    for (const ev of eventsInTx) {
+      if (ev.type === 'FrameResult') continue; // FrameResults are meta-events, don't output to trade pipeline
+      const isEffectiveSuccess = getFrameEffectiveSuccess(ev.frameId);
+      if (isEffectiveSuccess) {
+        validInTx.push(ev);
+      }
     }
 
-    const countedSwapsInTx: CountedSwap[] = [];
+    // 8. Convert rebasing tokens & 9. Detect route continuations & 10. Price and aggregate
+    // Track latest rebase index per token in this tx
+    const latestRebaseIndex = new Map<string, bigint>();
 
-    for (const item of validItems) {
-      const t0 = item.ev.topics[0];
+    for (const ev of validInTx) {
+      if (ev.type === 'RebaseIndex') {
+        latestRebaseIndex.set(ev.token, ev.index);
+        continue;
+      }
 
-      if (t0 === FLASH_LOAN_TOPIC0) {
-        // FlashLoan
-        const asset = lower(item.ev.topics[2]);
-        const rawAmount = hexToBigInt(getDataWord(item.ev.data, 0));
-        const rawPremium = hexToBigInt(getDataWord(item.ev.data, 1));
+      // Helper to convert rebasing amount
+      const convertRebasing = (token: string, amount: bigint, logIndex: number): bigint => {
+        const meta = tokensMap.get(token);
+        if (meta && meta.rebasing) {
+          const index = latestRebaseIndex.get(token);
+          if (index === undefined) {
+            throw new AdapterValidationError('MISSING_REBASE_INDEX', 'Missing rebase index for rebasing token', { txHash, logIndex, token });
+          }
+          // underlying = shares * index / 10n**27n
+          return (amount * index) / (10n ** 27n);
+        }
+        return amount;
+      };
 
-        const amount = convertAmount(rawAmount, asset, item.ev.logIndex, item.ev.data ? item.ev : item.ev);
-        const premium = convertAmount(rawPremium, asset, item.ev.logIndex, item.ev.data ? item.ev : item.ev);
+      if (ev.type === 'Swap') {
+        const amountInUnderlying = convertRebasing(ev.tokenIn, ev.amountIn, ev.logIndex);
+        const amountOutUnderlying = convertRebasing(ev.tokenOut, ev.amountOut, ev.logIndex);
+        const feeAmountUnderlying = convertRebasing(ev.tokenIn, ev.feeAmount, ev.logIndex);
 
-        // Principal contributes nothing to volume or fees
-        // Premium added to fees
-        const premiumUSD = computeLegUSD(premium, asset, item.ev.logIndex ? item.ev : item.ev);
+        // Store converted values back into the event for processing
+        (ev as any)._amountInUnderlying = amountInUnderlying;
+        (ev as any)._amountOutUnderlying = amountOutUnderlying;
+        (ev as any)._feeAmountUnderlying = feeAmountUnderlying;
+      } else if (ev.type === 'FlashLoan') {
+        const amountUnderlying = convertRebasing(ev.asset, ev.amount, ev.logIndex);
+        const premiumUnderlying = convertRebasing(ev.asset, ev.premium, ev.logIndex);
+
+        (ev as any)._amountUnderlying = amountUnderlying;
+        (ev as any)._premiumUnderlying = premiumUnderlying;
+      }
+
+      allProcessedEvents.push(ev);
+    }
+  }
+
+  // Now sort all processed events globally by txHash, then logIndex (for route continuation matching)
+  // Wait, route continuation is within the same transaction. Let's group by txHash again.
+  const finalTxMap = new Map<string, ParsedEvent[]>();
+  for (const ev of allProcessedEvents) {
+    let list = finalTxMap.get(ev.txHash);
+    if (!list) {
+      list = [];
+      finalTxMap.set(ev.txHash, list);
+    }
+    list.push(ev);
+  }
+
+  let totalVolumeUSD = 0n;
+  let totalFeesUSD = 0n;
+  const protocolFees = new Map<string, bigint>();
+  const poolVolumes = new Map<string, bigint>();
+
+  // Ensure protocols from registry that have counted events appear in protocolFees.
+  // Actually Rule 8.2: "protocolFees has an entry for every protocol that has at least one counted Swap leg or counted FlashLoan premium. A protocol with zero total fees still appears with value 0n."
+  // Let's collect all protocols that appear in registry or counted events.
+  const activeProtocols = new Set<string>();
+  for (const reg of registryMap.values()) {
+    activeProtocols.add(reg.protocol);
+  }
+
+  const helperGetUsd = (amount: bigint, token: string, logIndex: number, txHash: string): bigint => {
+    const price = pricesMap.get(token);
+    if (price === undefined) {
+      throw new AdapterValidationError('MISSING_PRICE', 'Missing price for token', { token, txHash, logIndex });
+    }
+    const meta = tokensMap.get(token);
+    if (!meta) {
+      throw new AdapterValidationError('MISSING_TOKEN_META', 'Missing token meta for token', { token, txHash, logIndex });
+    }
+    // usd = amount * prices[token] / 10n ** BigInt(decimals)
+    return (amount * price) / (10n ** BigInt(meta.decimals));
+  };
+
+  for (const [txHash, eventsInTx] of finalTxMap.entries()) {
+    eventsInTx.sort((a, b) => a.logIndex - b.logIndex);
+
+    // Track counted Swap legs in this tx for route continuation matching
+    // Rule 6.1: A Swap leg L (emitted by pool p_L) is a continuation if:
+    // 1. Earlier counted Swap leg P in same tx
+    // 2. lower(P.recipient) == lower(p_L)
+    // 3. protocol(P) == protocol(L)
+    // 4. lower(P.tokenOut) == lower(L.tokenIn)
+    // Rule 6.4: A continuation leg can be consumed as predecessor of at most one subsequent continuation per (recipient, tokenOut) pair.
+    
+    const countedSwaps: { swap: ParsedSwap; consumed: boolean }[] = [];
+
+    for (const ev of eventsInTx) {
+      if (ev.type === 'FlashLoan') {
+        const premiumUSD = helperGetUsd((ev as any)._premiumUnderlying, ev.asset, ev.logIndex, txHash);
         totalFeesUSD += premiumUSD;
-        addProtocolFee(item.protocol, premiumUSD);
 
-      } else if (t0 === SWAP_TOPIC0) {
-        // Swap
-        const pool = lower(item.ev.address);
-        const tokenIn = lower(item.ev.topics[1]);
-        const tokenOut = lower(item.ev.topics[2]);
-        const recipient = lower(item.ev.topics[3]);
-
-        const rawAmountIn = hexToBigInt(getDataWord(item.ev.data, 0));
-        const rawFeeAmount = hexToBigInt(getDataWord(item.ev.data, 2));
-
-        const amountIn = convertAmount(rawAmountIn, tokenIn, item.ev.logIndex, item.ev);
-        const feeAmount = convertAmount(rawFeeAmount, tokenIn, item.ev.logIndex, item.ev);
-
-        const amountInUSD = computeLegUSD(amountIn, tokenIn, item.ev);
-        const feeUSD = computeLegUSD(feeAmount, tokenIn, item.ev);
-
-        // Add pool volume for EVERY counted Swap leg
-        addPoolVolume(pool, amountInUSD);
-
-        // Add fees
-        totalFeesUSD += feeUSD;
-        addProtocolFee(item.protocol, feeUSD);
+        const proto = ev.protocol;
+        activeProtocols.add(proto);
+        protocolFees.set(proto, (protocolFees.get(proto) || 0n) + premiumUSD);
+      } else if (ev.type === 'Swap') {
+        const amountInUSD = helperGetUsd((ev as any)._amountInUnderlying, ev.tokenIn, ev.logIndex, txHash);
+        const feeUSD = helperGetUsd((ev as any)._feeAmountUnderlying, ev.tokenIn, ev.logIndex, txHash);
 
         // Check if continuation
         let isContinuation = false;
-        // Find a previous counted swap P
-        for (const P of countedSwapsInTx) {
+        for (const prev of countedSwaps) {
+          if (prev.consumed) continue;
           if (
-            P.recipient === pool &&
-            P.protocol === item.protocol &&
-            P.tokenOut === tokenIn
+            prev.swap.protocol === ev.protocol &&
+            lower(prev.swap.recipient) === lower(ev.emitter) &&
+            lower(prev.swap.tokenOut) === lower(ev.tokenIn)
           ) {
             isContinuation = true;
+            prev.consumed = true;
             break;
           }
         }
 
+        // Pool volume tracks all real per-pool flow (every counted swap leg)
+        const currentPoolVol = poolVolumes.get(ev.emitter) || 0n;
+        poolVolumes.set(ev.emitter, currentPoolVol + amountInUSD);
+
+        // Total volume counts only non-continuation (entry) legs
         if (!isContinuation) {
           totalVolumeUSD += amountInUSD;
         }
 
-        countedSwapsInTx.push({
-          pool,
-          protocol: item.protocol,
-          tokenIn,
-          tokenOut,
-          recipient,
-          amountInUSD,
-          logIndex: item.ev.logIndex
-        });
+        // Fees count on every counted Swap leg
+        totalFeesUSD += feeUSD;
+        activeProtocols.add(ev.protocol);
+        protocolFees.set(ev.protocol, (protocolFees.get(ev.protocol) || 0n) + feeUSD);
+
+        countedSwaps.push({ swap: ev, consumed: false });
       }
     }
   }
 
-  // Ensure protocolFees has an entry for every protocol that has counted swap or flash loan fee
-  // Also ensure protocolFees includes protocols even with 0n if they appeared? Spec Rule 8.2:
-  // "protocolFees has an entry for every protocol that has at least one counted Swap leg or counted FlashLoan premium. A protocol with zero total fees still appears with value 0n."
-  // Wait, all protocols that had at least one counted Swap leg or FlashLoan premium are already in protocolFees. What about protocols in registry with 0? Rule 8.2 says "every protocol that has at least one counted Swap leg or counted FlashLoan premium".
-  // So any protocol appearing in our counted items should be present.
+  // Ensure all active protocols appear in protocolFees
+  const protocolFeesObj: Record<string, bigint> = {};
+  for (const proto of activeProtocols) {
+    // Only include protocols that actually had at least one counted swap leg or flashloan premium,
+    // OR rule 8.2: "protocolFees has an entry for every protocol that has at least one counted Swap leg or counted FlashLoan premium."
+    const fee = protocolFees.get(proto);
+    if (fee !== undefined) {
+      protocolFeesObj[proto] = fee;
+    }
+  }
+
+  const poolVolumesObj: Record<string, bigint> = {};
+  for (const [pool, vol] of poolVolumes.entries()) {
+    poolVolumesObj[pool] = vol;
+  }
 
   return {
     totalVolumeUSD,
     totalFeesUSD,
-    protocolFees,
-    poolVolumes
+    protocolFees: protocolFeesObj,
+    poolVolumes: poolVolumesObj,
   };
 }

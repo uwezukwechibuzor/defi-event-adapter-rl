@@ -1,0 +1,7 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "status": "done",
+  "granular": 0.9759,
+  "durationMs": 15390,
+  "runAt": "2026-12-18T23:11:05.750Z"
+}

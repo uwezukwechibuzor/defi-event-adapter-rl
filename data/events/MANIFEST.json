@@ -1,3 +1,10 @@
 {
-  "happy-path": "7ff1c188bec059f373ca1b2ab178b0d4fb90f529dbe07755098bbee30180be1f"
+  "double-count-internal": "433606e76900c7d4c6cc9e5f23e102693b865ae973f6bd7b148bf7aa1f470c40",
+  "failed-internal-call": "2e4dbfbdb922c6683106b1faf332e75bea0fab7545e83a13e18e0251ce10d2a4",
+  "flash-loan-fee": "48709aec8be326050dd0195ec910d5cb0e79edee263a021baba91bd3350500b2",
+  "happy-path": "7ff1c188bec059f373ca1b2ab178b0d4fb90f529dbe07755098bbee30180be1f",
+  "integrity": "d15c1d769a432993223d0f56c02275a7d0aa8fdad4f739af5333dfe272d77345",
+  "mixed-complex": "c38360d483c3040b8f6ac921c8bae4bee7285569e12a956b6ebc7267e5c7e3b4",
+  "precision-edge": "8eb4abd9b977ce4473a53eacc15971f26435ee571a38e4b0d366d1ba70d74298",
+  "rebasing-token": "8890fb5beea9af846ebe086224d4228e673e56bc73349f6056799b28647bc769"
 }

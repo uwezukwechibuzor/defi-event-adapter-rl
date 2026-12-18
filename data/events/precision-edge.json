@@ -1,0 +1,434 @@
+{
+  "name": "precision-edge",
+  "description": "BigInt precision: extreme amounts, edge decimals, per-leg floor trap",
+  "cases": [
+    {
+      "name": "uint256-max-amount",
+      "description": "amountIn = 2^256-1, price=1e18, 18 decimals → usd = 2^256-1",
+      "category": "precision",
+      "tags": [
+        "precision"
+      ],
+      "input": {
+        "events": [
+          {
+            "txHash": "0x7f0d422a78fc8b09b980bdf21ffa17d4d3a1e04737f9138984f0cc266ef7e956",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x0000000000000000000000000000000000000000000000000000000000000005",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff00000000000000000000000000000000000000000000000000000000000f42400000000000000000000000000000000000000000000000000de0b6b3a76400000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400000,
+            "removed": false
+          },
+          {
+            "txHash": "0x7f0d422a78fc8b09b980bdf21ffa17d4d3a1e04737f9138984f0cc266ef7e956",
+            "logIndex": 1,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+            ],
+            "data": "0x",
+            "blockNumber": 21400000,
+            "removed": false
+          }
+        ],
+        "prices": {
+          "0x0000000000000000000000000000000000000005": "bigint:1000000000000000000",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+        },
+        "tokens": {
+          "0x0000000000000000000000000000000000000005": {
+            "decimals": 18
+          },
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
+            "decimals": 6
+          }
+        },
+        "registry": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          },
+          "0x8f8ef111b67c04eb1641f5ff19ee54cda062f163": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          }
+        }
+      },
+      "expected": {
+        "totalVolumeUSD": "bigint:115792089237316195423570985008687907853269984665640564039457584007913129639935",
+        "totalFeesUSD": "bigint:1000000000000000000",
+        "protocolFees": {
+          "uniswap-v3": "bigint:1000000000000000000"
+        },
+        "poolVolumes": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": "bigint:115792089237316195423570985008687907853269984665640564039457584007913129639935"
+        }
+      }
+    },
+    {
+      "name": "zero-decimal-token",
+      "description": "0-decimal token: divisor = 10n**0n = 1n; usd = amountIn * price",
+      "category": "precision",
+      "tags": [
+        "precision"
+      ],
+      "input": {
+        "events": [
+          {
+            "txHash": "0x73533f484edd659e0820cff80f9306937d554d5199c956e886b0f098dd900ef9",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x0000000000000000000000000000000000000000000000000000000000000002",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x00000000000000000000000000000000000000000000000000000000000003e8000000000000000000000000000000000000000000000000000000012a05f20000000000000000000000000000000000000000000000000000000000000000030000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400001,
+            "removed": false
+          },
+          {
+            "txHash": "0x73533f484edd659e0820cff80f9306937d554d5199c956e886b0f098dd900ef9",
+            "logIndex": 1,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+            ],
+            "data": "0x",
+            "blockNumber": 21400000,
+            "removed": false
+          }
+        ],
+        "prices": {
+          "0x0000000000000000000000000000000000000002": "bigint:5000000000000000000",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+        },
+        "tokens": {
+          "0x0000000000000000000000000000000000000002": {
+            "decimals": 0
+          },
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
+            "decimals": 6
+          }
+        },
+        "registry": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          },
+          "0x8f8ef111b67c04eb1641f5ff19ee54cda062f163": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          }
+        }
+      },
+      "expected": {
+        "totalVolumeUSD": "bigint:5000000000000000000000",
+        "totalFeesUSD": "bigint:15000000000000000000",
+        "protocolFees": {
+          "uniswap-v3": "bigint:15000000000000000000"
+        },
+        "poolVolumes": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": "bigint:5000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "twenty-four-decimal-token",
+      "description": "24-decimal token: divisor = 10n**24n; usd = amount * price / 1e24",
+      "category": "precision",
+      "tags": [
+        "precision"
+      ],
+      "input": {
+        "events": [
+          {
+            "txHash": "0x522475dcc132fa4557951f6838921548f9430399069bd28947b126e90cf078ce",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x0000000000000000000000000000000000000000000000000000000000000003",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000033b2e3c9fd0803ce80000000000000000000000000000000000000000000000000000000000000077359400000000000000000000000000000000000000000000027b46536c66c8e30000000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400002,
+            "removed": false
+          },
+          {
+            "txHash": "0x522475dcc132fa4557951f6838921548f9430399069bd28947b126e90cf078ce",
+            "logIndex": 1,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+            ],
+            "data": "0x",
+            "blockNumber": 21400000,
+            "removed": false
+          }
+        ],
+        "prices": {
+          "0x0000000000000000000000000000000000000003": "bigint:2000000000000000000",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+        },
+        "tokens": {
+          "0x0000000000000000000000000000000000000003": {
+            "decimals": 24
+          },
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
+            "decimals": 6
+          }
+        },
+        "registry": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          },
+          "0x8f8ef111b67c04eb1641f5ff19ee54cda062f163": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          }
+        }
+      },
+      "expected": {
+        "totalVolumeUSD": "bigint:2000000000000000000000",
+        "totalFeesUSD": "bigint:6000000000000000000",
+        "protocolFees": {
+          "uniswap-v3": "bigint:6000000000000000000"
+        },
+        "poolVolumes": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": "bigint:2000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "price-one",
+      "description": "price=1n (effectively $10^-18); usd rounds to 0 for small amounts, 1 for large",
+      "category": "precision",
+      "tags": [
+        "precision"
+      ],
+      "input": {
+        "events": [
+          {
+            "txHash": "0xb9d1f94f29fa80de52abeca171492a7cf3c1747c256c1b4a5b17999cec0fa250",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x0000000000000000000000000000000000000000000000000000000000000004",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000000f42400000000000000000000000000000000000000000000000000de0b6b3a76400000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400003,
+            "removed": false
+          },
+          {
+            "txHash": "0xb9d1f94f29fa80de52abeca171492a7cf3c1747c256c1b4a5b17999cec0fa250",
+            "logIndex": 1,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+            ],
+            "data": "0x",
+            "blockNumber": 21400000,
+            "removed": false
+          }
+        ],
+        "prices": {
+          "0x0000000000000000000000000000000000000004": "bigint:1",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+        },
+        "tokens": {
+          "0x0000000000000000000000000000000000000004": {
+            "decimals": 18
+          },
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
+            "decimals": 6
+          }
+        },
+        "registry": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          },
+          "0x8f8ef111b67c04eb1641f5ff19ee54cda062f163": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          }
+        }
+      },
+      "expected": {
+        "totalVolumeUSD": "bigint:1",
+        "totalFeesUSD": "bigint:1",
+        "protocolFees": {
+          "uniswap-v3": "bigint:1"
+        },
+        "poolVolumes": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": "bigint:1"
+        }
+      }
+    },
+    {
+      "name": "per-leg-floor-trap",
+      "description": "Two legs each with amountIn=999...999 (1e18-1), price=1n, 18 dec → 0+0=0 (not 1)",
+      "category": "precision",
+      "tags": [
+        "precision"
+      ],
+      "input": {
+        "events": [
+          {
+            "txHash": "0x8ed645cba2f5987a645291d0081f74434fcc7b70d515f485a5b6ccc5a66c9ccc",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x0000000000000000000000000000000000000000000000000000000000000004",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a763ffff00000000000000000000000000000000000000000000000000000000000f424000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400004,
+            "removed": false
+          },
+          {
+            "txHash": "0x8177289fd0949641e4cfdf44bd79845c36954947509b2da40f5cd667c445b5e9",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x0000000000000000000000000000000000000000000000000000000000000004",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a763ffff00000000000000000000000000000000000000000000000000000000000f424000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400005,
+            "removed": false
+          },
+          {
+            "txHash": "0x8ed645cba2f5987a645291d0081f74434fcc7b70d515f485a5b6ccc5a66c9ccc",
+            "logIndex": 1,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+            ],
+            "data": "0x",
+            "blockNumber": 21400000,
+            "removed": false
+          }
+        ],
+        "prices": {
+          "0x0000000000000000000000000000000000000004": "bigint:1",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+        },
+        "tokens": {
+          "0x0000000000000000000000000000000000000004": {
+            "decimals": 18
+          },
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
+            "decimals": 6
+          }
+        },
+        "registry": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          },
+          "0x8f8ef111b67c04eb1641f5ff19ee54cda062f163": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          }
+        }
+      },
+      "expected": {
+        "totalVolumeUSD": "bigint:0",
+        "totalFeesUSD": "bigint:0",
+        "protocolFees": {
+          "uniswap-v3": "bigint:0"
+        },
+        "poolVolumes": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": "bigint:0"
+        }
+      }
+    },
+    {
+      "name": "price-zero",
+      "description": "price=0n is legal; every USD amount becomes 0 (§9.4)",
+      "category": "precision",
+      "tags": [
+        "precision"
+      ],
+      "input": {
+        "events": [
+          {
+            "txHash": "0xfd93e7465554f16a6ffbe5f98a9fd3e8f123c5576cf6fb77c35fdec848daf1ac",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000b2d05e00000000000000000000000000000000000000000000000000000aa87bee5380000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400006,
+            "removed": false
+          },
+          {
+            "txHash": "0xfd93e7465554f16a6ffbe5f98a9fd3e8f123c5576cf6fb77c35fdec848daf1ac",
+            "logIndex": 1,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+            ],
+            "data": "0x",
+            "blockNumber": 21400000,
+            "removed": false
+          }
+        ],
+        "prices": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "bigint:0",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+        },
+        "tokens": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": {
+            "decimals": 18
+          },
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
+            "decimals": 6
+          }
+        },
+        "registry": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          },
+          "0x8f8ef111b67c04eb1641f5ff19ee54cda062f163": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          }
+        }
+      },
+      "expected": {
+        "totalVolumeUSD": "bigint:0",
+        "totalFeesUSD": "bigint:0",
+        "protocolFees": {
+          "uniswap-v3": "bigint:0"
+        },
+        "poolVolumes": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": "bigint:0"
+        }
+      }
+    }
+  ]
+}

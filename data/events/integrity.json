@@ -1,0 +1,450 @@
+{
+  "name": "integrity",
+  "description": "Dedup, reorg, spoofed emitters, case-insensitivity",
+  "cases": [
+    {
+      "name": "removed-original-replacement-counts",
+      "description": "removed=true original dropped; re-mined replacement at same position is used",
+      "category": "integrity",
+      "tags": [
+        "integrity"
+      ],
+      "input": {
+        "events": [
+          {
+            "txHash": "0xbbe9e7a868a5f1b2684c058e8f5b8cb8583e3ab829952ac42b55f3d952873273",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x00000000000000000000000000000000000000000000003627e8f712373c000000000000000000000000000000000000000000000000000000000000b2a2974000000000000000000000000000000000000000000000000029977b9f07d880000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400000,
+            "removed": true
+          },
+          {
+            "txHash": "0xbbe9e7a868a5f1b2684c058e8f5b8cb8583e3ab829952ac42b55f3d952873273",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000001bc16d674ec800000000000000000000000000000000000000000000000000000000000165a0bc00000000000000000000000000000000000000000000000000001550f7dca700000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400001,
+            "removed": false
+          },
+          {
+            "txHash": "0xbbe9e7a868a5f1b2684c058e8f5b8cb8583e3ab829952ac42b55f3d952873273",
+            "logIndex": 1,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+            ],
+            "data": "0x",
+            "blockNumber": 21400000,
+            "removed": false
+          }
+        ],
+        "prices": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "bigint:3000000000000000000000",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+        },
+        "tokens": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": {
+            "decimals": 18
+          },
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
+            "decimals": 6
+          }
+        },
+        "registry": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          },
+          "0x7d2768de32b0b80b7a3454c06bdac94a69ddc7a9": {
+            "protocol": "aave-v3",
+            "kind": "lending-pool"
+          }
+        }
+      },
+      "expected": {
+        "totalVolumeUSD": "bigint:6000000000000000000000",
+        "totalFeesUSD": "bigint:18000000000000000000",
+        "protocolFees": {
+          "uniswap-v3": "bigint:18000000000000000000"
+        },
+        "poolVolumes": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": "bigint:6000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "identical-duplicate-counted-once",
+      "description": "Same swap submitted twice with checksummed vs lowercase address → one copy after normalize",
+      "category": "integrity",
+      "tags": [
+        "integrity"
+      ],
+      "input": {
+        "events": [
+          {
+            "txHash": "0x6e491b0fa655b9247d1296977e512a1ce1ace50b91de11b12f8150ad624f8f1c",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000b2d05e00000000000000000000000000000000000000000000000000000aa87bee5380000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400002,
+            "removed": false
+          },
+          {
+            "txHash": "0x6e491b0fa655b9247d1296977e512a1ce1ace50b91de11b12f8150ad624f8f1c",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000b2d05e00000000000000000000000000000000000000000000000000000aa87bee5380000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400002,
+            "removed": false
+          },
+          {
+            "txHash": "0x6e491b0fa655b9247d1296977e512a1ce1ace50b91de11b12f8150ad624f8f1c",
+            "logIndex": 1,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+            ],
+            "data": "0x",
+            "blockNumber": 21400000,
+            "removed": false
+          }
+        ],
+        "prices": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "bigint:3000000000000000000000",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+        },
+        "tokens": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": {
+            "decimals": 18
+          },
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
+            "decimals": 6
+          }
+        },
+        "registry": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          },
+          "0x7d2768de32b0b80b7a3454c06bdac94a69ddc7a9": {
+            "protocol": "aave-v3",
+            "kind": "lending-pool"
+          }
+        }
+      },
+      "expected": {
+        "totalVolumeUSD": "bigint:3000000000000000000000",
+        "totalFeesUSD": "bigint:9000000000000000000",
+        "protocolFees": {
+          "uniswap-v3": "bigint:9000000000000000000"
+        },
+        "poolVolumes": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": "bigint:3000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "conflicting-duplicate-throws",
+      "description": "Same (txHash, logIndex) with different data → DUPLICATE_EVENT_CONFLICT",
+      "category": "integrity",
+      "tags": [
+        "integrity"
+      ],
+      "input": {
+        "events": [
+          {
+            "txHash": "0x73e3fbd9376532da7e3cd0ed5747d803dab3228b5d42b11917c0296ab43cb820",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000b2d05e00000000000000000000000000000000000000000000000000000aa87bee5380000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400003,
+            "removed": false
+          },
+          {
+            "txHash": "0x73e3fbd9376532da7e3cd0ed5747d803dab3228b5d42b11917c0296ab43cb820",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000001bc16d674ec800000000000000000000000000000000000000000000000000000000000165a0bc00000000000000000000000000000000000000000000000000001550f7dca700000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400003,
+            "removed": false
+          }
+        ],
+        "prices": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "bigint:3000000000000000000000",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+        },
+        "tokens": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": {
+            "decimals": 18
+          },
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
+            "decimals": 6
+          }
+        },
+        "registry": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          },
+          "0x7d2768de32b0b80b7a3454c06bdac94a69ddc7a9": {
+            "protocol": "aave-v3",
+            "kind": "lending-pool"
+          }
+        }
+      },
+      "expected": {
+        "throws": "DUPLICATE_EVENT_CONFLICT"
+      }
+    },
+    {
+      "name": "spoofed-emitter-ignored",
+      "description": "Swap from SPOOFED_EMITTER (not in registry) ignored even with huge amountIn",
+      "category": "integrity",
+      "tags": [
+        "integrity"
+      ],
+      "input": {
+        "events": [
+          {
+            "txHash": "0x07af52c05b6b4d4236d6da5fef14f7c86a816002124f36c75bf67335722b32dd",
+            "logIndex": 0,
+            "address": "0x000000000000000000000000000000000000dead",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400004,
+            "removed": false
+          },
+          {
+            "txHash": "0x07af52c05b6b4d4236d6da5fef14f7c86a816002124f36c75bf67335722b32dd",
+            "logIndex": 1,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000b2d05e00000000000000000000000000000000000000000000000000000aa87bee5380000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400004,
+            "removed": false
+          },
+          {
+            "txHash": "0x07af52c05b6b4d4236d6da5fef14f7c86a816002124f36c75bf67335722b32dd",
+            "logIndex": 2,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+            ],
+            "data": "0x",
+            "blockNumber": 21400000,
+            "removed": false
+          }
+        ],
+        "prices": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "bigint:3000000000000000000000",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+        },
+        "tokens": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": {
+            "decimals": 18
+          },
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
+            "decimals": 6
+          }
+        },
+        "registry": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          },
+          "0x7d2768de32b0b80b7a3454c06bdac94a69ddc7a9": {
+            "protocol": "aave-v3",
+            "kind": "lending-pool"
+          }
+        }
+      },
+      "expected": {
+        "totalVolumeUSD": "bigint:3000000000000000000000",
+        "totalFeesUSD": "bigint:9000000000000000000",
+        "protocolFees": {
+          "uniswap-v3": "bigint:9000000000000000000"
+        },
+        "poolVolumes": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": "bigint:3000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "swap-from-lending-pool-ignored",
+      "description": "Swap event emitted by AAVE_V3_LENDING (kind=lending-pool) is ignored per §2.4",
+      "category": "integrity",
+      "tags": [
+        "integrity"
+      ],
+      "input": {
+        "events": [
+          {
+            "txHash": "0x3c7b6765eef5fb66c0a649c9e1eda6135b927e908858bb43e468951ab754f033",
+            "logIndex": 0,
+            "address": "0x7d2768de32b0b80b7a3454c06bdac94a69ddc7a9",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000008ac7230489e8000000000000000000000000000000000000000000000000000000000006fc23ac00000000000000000000000000000000000000000000000000006a94d74f4300000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400005,
+            "removed": false
+          },
+          {
+            "txHash": "0x3c7b6765eef5fb66c0a649c9e1eda6135b927e908858bb43e468951ab754f033",
+            "logIndex": 1,
+            "address": "0x7d2768de32b0b80b7a3454c06bdac94a69ddc7a9",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+            ],
+            "data": "0x",
+            "blockNumber": 21400000,
+            "removed": false
+          }
+        ],
+        "prices": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "bigint:3000000000000000000000",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+        },
+        "tokens": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": {
+            "decimals": 18
+          },
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
+            "decimals": 6
+          }
+        },
+        "registry": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          },
+          "0x7d2768de32b0b80b7a3454c06bdac94a69ddc7a9": {
+            "protocol": "aave-v3",
+            "kind": "lending-pool"
+          }
+        }
+      },
+      "expected": {
+        "totalVolumeUSD": "bigint:0",
+        "totalFeesUSD": "bigint:0",
+        "protocolFees": {},
+        "poolVolumes": {}
+      }
+    },
+    {
+      "name": "mixed-case-keys-work",
+      "description": "Prices and registry keys in checksum case; events in lowercase — lookups succeed",
+      "category": "integrity",
+      "tags": [
+        "integrity"
+      ],
+      "input": {
+        "events": [
+          {
+            "txHash": "0x2cca2bd8fa6edf3db8078bff5477127a148f1a815bf2cb0651e52fde6e983b9c",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000b2d05e00000000000000000000000000000000000000000000000000000aa87bee5380000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400006,
+            "removed": false
+          },
+          {
+            "txHash": "0x2cca2bd8fa6edf3db8078bff5477127a148f1a815bf2cb0651e52fde6e983b9c",
+            "logIndex": 1,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+            ],
+            "data": "0x",
+            "blockNumber": 21400000,
+            "removed": false
+          }
+        ],
+        "prices": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "bigint:3000000000000000000000",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+        },
+        "tokens": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": {
+            "decimals": 18
+          },
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
+            "decimals": 6
+          }
+        },
+        "registry": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          }
+        }
+      },
+      "expected": {
+        "totalVolumeUSD": "bigint:3000000000000000000000",
+        "totalFeesUSD": "bigint:9000000000000000000",
+        "protocolFees": {
+          "uniswap-v3": "bigint:9000000000000000000"
+        },
+        "poolVolumes": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": "bigint:3000000000000000000000"
+        }
+      }
+    }
+  ]
+}

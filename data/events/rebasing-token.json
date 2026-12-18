@@ -1,0 +1,482 @@
+{
+  "name": "rebasing-token",
+  "description": "Rebasing token (stETH-like) share→underlying conversion",
+  "cases": [
+    {
+      "name": "steth-as-tokenin",
+      "description": "stETH as tokenIn with index 1.1e27; volumes use underlying, not shares",
+      "category": "rebase",
+      "tags": [
+        "rebase"
+      ],
+      "input": {
+        "events": [
+          {
+            "txHash": "0xb42216bd67c3f45d0618e11bd8d18f7f25163fde91b88714e94be5ff1bc1c9bc",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x766919a6ecf3211e5e8e63e989527c1027896e03e9b79f383367c48e298e2ee3",
+              "0x000000000000000000000000ae7ab96520de3a18e5e111b5eaab095312d7fe84"
+            ],
+            "data": "0x0000000000000000000000000000000000000000038de60f7c988d0fcc0000000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400000,
+            "removed": false
+          },
+          {
+            "txHash": "0xb42216bd67c3f45d0618e11bd8d18f7f25163fde91b88714e94be5ff1bc1c9bc",
+            "logIndex": 1,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x000000000000000000000000ae7ab96520de3a18e5e111b5eaab095312d7fe84",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000c4b20100000000000000000000000000000000000000000000000000000aa87bee5380000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400000,
+            "removed": false
+          },
+          {
+            "txHash": "0xb42216bd67c3f45d0618e11bd8d18f7f25163fde91b88714e94be5ff1bc1c9bc",
+            "logIndex": 2,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+            ],
+            "data": "0x",
+            "blockNumber": 21400000,
+            "removed": false
+          }
+        ],
+        "prices": {
+          "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": "bigint:3000000000000000000000",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+        },
+        "tokens": {
+          "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": {
+            "decimals": 18,
+            "rebasing": true
+          },
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
+            "decimals": 6
+          }
+        },
+        "registry": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          }
+        }
+      },
+      "expected": {
+        "totalVolumeUSD": "bigint:3300000000000000000000",
+        "totalFeesUSD": "bigint:9900000000000000000",
+        "protocolFees": {
+          "uniswap-v3": "bigint:9900000000000000000"
+        },
+        "poolVolumes": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": "bigint:3300000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "steth-as-tokenout",
+      "description": "stETH as tokenOut; tokenIn is WETH (not rebasing), so vol/fee use WETH amounts",
+      "category": "rebase",
+      "tags": [
+        "rebase"
+      ],
+      "input": {
+        "events": [
+          {
+            "txHash": "0xd2c8f63b56842f6634ee03963c2c0d6fcefa8646fadfed9e7158b7d39ca94038",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x766919a6ecf3211e5e8e63e989527c1027896e03e9b79f383367c48e298e2ee3",
+              "0x000000000000000000000000ae7ab96520de3a18e5e111b5eaab095312d7fe84"
+            ],
+            "data": "0x0000000000000000000000000000000000000000038de60f7c988d0fcc0000000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400001,
+            "removed": false
+          },
+          {
+            "txHash": "0xd2c8f63b56842f6634ee03963c2c0d6fcefa8646fadfed9e7158b7d39ca94038",
+            "logIndex": 1,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+              "0x000000000000000000000000ae7ab96520de3a18e5e111b5eaab095312d7fe84",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a76400000000000000000000000000000000000000000000000000000c9dbd5d80e68ba2000000000000000000000000000000000000000000000000000aa87bee5380000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400001,
+            "removed": false
+          },
+          {
+            "txHash": "0xd2c8f63b56842f6634ee03963c2c0d6fcefa8646fadfed9e7158b7d39ca94038",
+            "logIndex": 2,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+            ],
+            "data": "0x",
+            "blockNumber": 21400000,
+            "removed": false
+          }
+        ],
+        "prices": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "bigint:3000000000000000000000",
+          "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": "bigint:3000000000000000000000"
+        },
+        "tokens": {
+          "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": {
+            "decimals": 18
+          },
+          "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": {
+            "decimals": 18,
+            "rebasing": true
+          }
+        },
+        "registry": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          }
+        }
+      },
+      "expected": {
+        "totalVolumeUSD": "bigint:3000000000000000000000",
+        "totalFeesUSD": "bigint:9000000000000000000",
+        "protocolFees": {
+          "uniswap-v3": "bigint:9000000000000000000"
+        },
+        "poolVolumes": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": "bigint:3000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "two-rebase-indexes-use-latest-before",
+      "description": "Two RebaseIndex events; must use the latest with logIndex < swap logIndex",
+      "category": "rebase",
+      "tags": [
+        "rebase"
+      ],
+      "input": {
+        "events": [
+          {
+            "txHash": "0x202769ca1b7da68f51aec2aee495d9159b83b4c9014e333ec09724c384694037",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x766919a6ecf3211e5e8e63e989527c1027896e03e9b79f383367c48e298e2ee3",
+              "0x000000000000000000000000ae7ab96520de3a18e5e111b5eaab095312d7fe84"
+            ],
+            "data": "0x0000000000000000000000000000000000000000033b2e3c9fd0803ce80000000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400002,
+            "removed": false
+          },
+          {
+            "txHash": "0x202769ca1b7da68f51aec2aee495d9159b83b4c9014e333ec09724c384694037",
+            "logIndex": 1,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x766919a6ecf3211e5e8e63e989527c1027896e03e9b79f383367c48e298e2ee3",
+              "0x000000000000000000000000ae7ab96520de3a18e5e111b5eaab095312d7fe84"
+            ],
+            "data": "0x0000000000000000000000000000000000000000038de60f7c988d0fcc0000000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400002,
+            "removed": false
+          },
+          {
+            "txHash": "0x202769ca1b7da68f51aec2aee495d9159b83b4c9014e333ec09724c384694037",
+            "logIndex": 2,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x000000000000000000000000ae7ab96520de3a18e5e111b5eaab095312d7fe84",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000c4b20100000000000000000000000000000000000000000000000000000aa87bee5380000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400002,
+            "removed": false
+          }
+        ],
+        "prices": {
+          "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": "bigint:3000000000000000000000",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+        },
+        "tokens": {
+          "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": {
+            "decimals": 18,
+            "rebasing": true
+          },
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
+            "decimals": 6
+          }
+        },
+        "registry": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          }
+        }
+      },
+      "expected": {
+        "totalVolumeUSD": "bigint:3300000000000000000000",
+        "totalFeesUSD": "bigint:9900000000000000000",
+        "protocolFees": {
+          "uniswap-v3": "bigint:9900000000000000000"
+        },
+        "poolVolumes": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": "bigint:3300000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "rebase-index-after-swap-is-ignored",
+      "description": "RebaseIndex at logIndex=2 (after swap at logIndex=1) must be ignored; use logIndex=0",
+      "category": "rebase",
+      "tags": [
+        "rebase"
+      ],
+      "input": {
+        "events": [
+          {
+            "txHash": "0xf68eca2f372896f26e8faf1ecfbb18c6fc8b9f691177b423f122753b2f6901c8",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x766919a6ecf3211e5e8e63e989527c1027896e03e9b79f383367c48e298e2ee3",
+              "0x000000000000000000000000ae7ab96520de3a18e5e111b5eaab095312d7fe84"
+            ],
+            "data": "0x0000000000000000000000000000000000000000033b2e3c9fd0803ce80000000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400003,
+            "removed": false
+          },
+          {
+            "txHash": "0xf68eca2f372896f26e8faf1ecfbb18c6fc8b9f691177b423f122753b2f6901c8",
+            "logIndex": 1,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x000000000000000000000000ae7ab96520de3a18e5e111b5eaab095312d7fe84",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000b2d05e00000000000000000000000000000000000000000000000000000aa87bee5380000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400003,
+            "removed": false
+          },
+          {
+            "txHash": "0xf68eca2f372896f26e8faf1ecfbb18c6fc8b9f691177b423f122753b2f6901c8",
+            "logIndex": 2,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x766919a6ecf3211e5e8e63e989527c1027896e03e9b79f383367c48e298e2ee3",
+              "0x000000000000000000000000ae7ab96520de3a18e5e111b5eaab095312d7fe84"
+            ],
+            "data": "0x000000000000000000000000000000000000000003e09de2596099e2b00000000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400003,
+            "removed": false
+          },
+          {
+            "txHash": "0xf68eca2f372896f26e8faf1ecfbb18c6fc8b9f691177b423f122753b2f6901c8",
+            "logIndex": 3,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+            ],
+            "data": "0x",
+            "blockNumber": 21400000,
+            "removed": false
+          }
+        ],
+        "prices": {
+          "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": "bigint:3000000000000000000000",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+        },
+        "tokens": {
+          "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": {
+            "decimals": 18,
+            "rebasing": true
+          },
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
+            "decimals": 6
+          }
+        },
+        "registry": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          }
+        }
+      },
+      "expected": {
+        "totalVolumeUSD": "bigint:3000000000000000000000",
+        "totalFeesUSD": "bigint:9000000000000000000",
+        "protocolFees": {
+          "uniswap-v3": "bigint:9000000000000000000"
+        },
+        "poolVolumes": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": "bigint:3000000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "rebase-index-in-failed-frame-ignored",
+      "description": "RebaseIndex in a failed frame is ignored; successful index at logIndex=2 is used",
+      "category": "rebase",
+      "tags": [
+        "rebase"
+      ],
+      "input": {
+        "events": [
+          {
+            "txHash": "0x7e5aacd210d108a39d474753bcbaef5c4c16cc6e2b8d8d4b1f58ae391dbf6ae0",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x766919a6ecf3211e5e8e63e989527c1027896e03e9b79f383367c48e298e2ee3",
+              "0x000000000000000000000000ae7ab96520de3a18e5e111b5eaab095312d7fe84"
+            ],
+            "data": "0x000000000000000000000000000000000000000003e09de2596099e2b00000000000000000000000000000000000000000000000000000000000000000000001",
+            "blockNumber": 21400004,
+            "removed": false
+          },
+          {
+            "txHash": "0x7e5aacd210d108a39d474753bcbaef5c4c16cc6e2b8d8d4b1f58ae391dbf6ae0",
+            "logIndex": 1,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0xe75d205da2a6dc12b9e0e3ef9f98f972a3542da6e5e4f8f9e59c3b922f587f8b",
+              "0x0000000000000000000000000000000000000000000000000000000000000001",
+              "0x0000000000000000000000000000000000000000000000000000000000000000"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400004,
+            "removed": false
+          },
+          {
+            "txHash": "0x7e5aacd210d108a39d474753bcbaef5c4c16cc6e2b8d8d4b1f58ae391dbf6ae0",
+            "logIndex": 2,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x766919a6ecf3211e5e8e63e989527c1027896e03e9b79f383367c48e298e2ee3",
+              "0x000000000000000000000000ae7ab96520de3a18e5e111b5eaab095312d7fe84"
+            ],
+            "data": "0x0000000000000000000000000000000000000000038de60f7c988d0fcc0000000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400004,
+            "removed": false
+          },
+          {
+            "txHash": "0x7e5aacd210d108a39d474753bcbaef5c4c16cc6e2b8d8d4b1f58ae391dbf6ae0",
+            "logIndex": 3,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x000000000000000000000000ae7ab96520de3a18e5e111b5eaab095312d7fe84",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000c4b20100000000000000000000000000000000000000000000000000000aa87bee5380000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400004,
+            "removed": false
+          },
+          {
+            "txHash": "0x7e5aacd210d108a39d474753bcbaef5c4c16cc6e2b8d8d4b1f58ae391dbf6ae0",
+            "logIndex": 4,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
+            ],
+            "data": "0x",
+            "blockNumber": 21400000,
+            "removed": false
+          }
+        ],
+        "prices": {
+          "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": "bigint:3000000000000000000000",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+        },
+        "tokens": {
+          "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": {
+            "decimals": 18,
+            "rebasing": true
+          },
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
+            "decimals": 6
+          }
+        },
+        "registry": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          }
+        }
+      },
+      "expected": {
+        "totalVolumeUSD": "bigint:3300000000000000000000",
+        "totalFeesUSD": "bigint:9900000000000000000",
+        "protocolFees": {
+          "uniswap-v3": "bigint:9900000000000000000"
+        },
+        "poolVolumes": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": "bigint:3300000000000000000000"
+        }
+      }
+    },
+    {
+      "name": "no-rebase-index-throws",
+      "description": "Rebasing tokenIn with no preceding RebaseIndex → MISSING_REBASE_INDEX",
+      "category": "rebase",
+      "tags": [
+        "rebase"
+      ],
+      "input": {
+        "events": [
+          {
+            "txHash": "0xc0b435486cbea964f6ee70a63a5e4d8dc2f28726dc9ebc0c3377b6d9d9cfee43",
+            "logIndex": 0,
+            "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+            "topics": [
+              "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+              "0x000000000000000000000000ae7ab96520de3a18e5e111b5eaab095312d7fe84",
+              "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+              "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000b2d05e00000000000000000000000000000000000000000000000000000aa87bee5380000000000000000000000000000000000000000000000000000000000000000000",
+            "blockNumber": 21400005,
+            "removed": false
+          }
+        ],
+        "prices": {
+          "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": "bigint:3000000000000000000000",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+        },
+        "tokens": {
+          "0xae7ab96520de3a18e5e111b5eaab095312d7fe84": {
+            "decimals": 18,
+            "rebasing": true
+          },
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": {
+            "decimals": 6
+          }
+        },
+        "registry": {
+          "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+            "protocol": "uniswap-v3",
+            "kind": "dex-pool"
+          }
+        }
+      },
+      "expected": {
+        "throws": "MISSING_REBASE_INDEX"
+      }
+    }
+  ]
+}

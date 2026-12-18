@@ -1,10 +1,14 @@
 import type { AdapterInput, AdapterResult } from './types.js';
 import { normalizeInput, deduplicateEvents } from './normalize.js';
 import { decodeEvent } from './abi.js';
+import type { DecodedAbiEvent } from './abi.js';
 import { toUsd } from './math.js';
 import { markContinuations } from './routes.js';
 import type { SwapLeg } from './routes.js';
-import type { DecodedAbiEvent } from './abi.js';
+import { resolveFrames } from './frames.js';
+import type { FrameResultEvent } from './frames.js';
+import { underlyingAmount } from './rebase.js';
+import type { RebaseEntry } from './rebase.js';
 
 type FlashLoanEvent = Extract<DecodedAbiEvent, { kind: 'FlashLoan' }>;
 
@@ -19,7 +23,7 @@ type FlashLoanEvent = Extract<DecodedAbiEvent, { kind: 'FlashLoan' }>;
  *   registry: { '0xpool': { protocol: 'uniswap-v3', kind: 'dex-pool' } },
  * });
  *
- * @see SPEC.md §3 (pipeline), §1 (units), §6 (routes), §7 (flash loans)
+ * @see SPEC.md §3 (pipeline), §1 (units), §4 (frames), §5 (rebase), §6 (routes), §7 (flash loans)
  */
 export function calculateFeesAndVolume(input: AdapterInput): AdapterResult {
   // Step 1: Validate and normalize input (SPEC §3.1)
@@ -43,16 +47,70 @@ export function calculateFeesAndVolume(input: AdapterInput): AdapterResult {
     return a.logIndex - b.logIndex;
   });
 
-  // TODO §4: Frame resolution — Prompt 5
-  // TODO §5: Rebase conversion — Prompt 5
+  // Step 7: Frame resolution per tx — drop events in effectively-failed frames (SPEC §4)
+  // Build a per-tx list (sort order preserved from above)
+  const byTx = new Map<string, DecodedAbiEvent[]>();
+  for (const ev of decoded) {
+    const list = byTx.get(ev.txHash);
+    if (list === undefined) byTx.set(ev.txHash, [ev]);
+    else list.push(ev);
+  }
+
+  const survivingSwaps: SwapLeg[] = [];
+  const survivingFlashLoans: FlashLoanEvent[] = [];
+  // Map: txHash → token → RebaseEntry[] sorted by logIndex (built from successful frames only)
+  const rebaseIndexes = new Map<string, Map<string, RebaseEntry[]>>();
+
+  for (const [txHash, txEvents] of byTx) {
+    const frameResults = txEvents.filter(
+      (ev): ev is FrameResultEvent => ev.kind === 'FrameResult',
+    );
+    const isSuccess = resolveFrames(frameResults, txHash);
+
+    for (const ev of txEvents) {
+      if (ev.kind === 'FrameResult') continue; // used for graph only, not aggregation
+      if (!isSuccess(ev.frameId)) continue;    // drop events in failed frames
+
+      if (ev.kind === 'RebaseIndex') {
+        let txMap = rebaseIndexes.get(txHash);
+        if (txMap === undefined) {
+          txMap = new Map();
+          rebaseIndexes.set(txHash, txMap);
+        }
+        let list = txMap.get(ev.token);
+        if (list === undefined) {
+          list = [];
+          txMap.set(ev.token, list);
+        }
+        list.push({ logIndex: ev.logIndex, index: ev.index });
+      } else if (ev.kind === 'Swap') {
+        survivingSwaps.push(ev);
+      } else {
+        survivingFlashLoans.push(ev);
+      }
+    }
+  }
+
+  // Step 8: Rebase conversion — replace shares with underlying for rebasing tokens (SPEC §5)
+  function convertIfRebasing(
+    amount: bigint,
+    token: string,
+    txHash: string,
+    logIndex: number,
+  ): bigint {
+    if (norm.tokens[token]?.rebasing !== true) return amount;
+    return underlyingAmount(amount, token, logIndex, txHash, rebaseIndexes.get(txHash));
+  }
+
+  // Apply rebase to Swap amounts denominated in tokenIn (amountIn and feeAmount)
+  const convertedSwaps: SwapLeg[] = survivingSwaps.map((swap) => ({
+    ...swap,
+    amountIn:  convertIfRebasing(swap.amountIn,  swap.tokenIn, swap.txHash, swap.logIndex),
+    feeAmount: convertIfRebasing(swap.feeAmount, swap.tokenIn, swap.txHash, swap.logIndex),
+  }));
 
   // Step 9: Detect route continuations (SPEC §6)
-  const swaps = decoded.filter((ev): ev is SwapLeg => ev.kind === 'Swap');
-  const markedSwaps = markContinuations(swaps);
-
-  // Collect flash loans (sorted order preserved by filter)
-  const flashLoans = decoded.filter((ev): ev is FlashLoanEvent => ev.kind === 'FlashLoan');
-
+  const markedSwaps = markContinuations(convertedSwaps);
 
   // Step 10: Price and aggregate (SPEC §7, §8)
   let totalVolumeUSD = 0n;
@@ -61,8 +119,9 @@ export function calculateFeesAndVolume(input: AdapterInput): AdapterResult {
   const poolVolumes: Record<string, bigint> = {};
 
   // FlashLoan: principal → nothing; premium → fees under lending protocol (SPEC §7.1–7.2)
-  for (const fl of flashLoans) {
-    const premiumUSD = toUsd(fl.premium, fl.asset, norm.prices, norm.tokens);
+  for (const fl of survivingFlashLoans) {
+    const premiumUnderlying = convertIfRebasing(fl.premium, fl.asset, fl.txHash, fl.logIndex);
+    const premiumUSD = toUsd(premiumUnderlying, fl.asset, norm.prices, norm.tokens);
     totalFeesUSD += premiumUSD;
     protocolFees[fl.protocol] = (protocolFees[fl.protocol] ?? 0n) + premiumUSD;
   }
@@ -72,21 +131,14 @@ export function calculateFeesAndVolume(input: AdapterInput): AdapterResult {
     const volUSD = toUsd(swap.amountIn, swap.tokenIn, norm.prices, norm.tokens);
     const feeUSD = toUsd(swap.feeAmount, swap.tokenIn, norm.prices, norm.tokens);
 
-    // Every counted leg contributes to pool-level volume and fees (SPEC §6.2)
     poolVolumes[swap.pool] = (poolVolumes[swap.pool] ?? 0n) + volUSD;
     totalFeesUSD += feeUSD;
     protocolFees[swap.protocol] = (protocolFees[swap.protocol] ?? 0n) + feeUSD;
 
-    // Only entry (non-continuation) legs count toward totalVolumeUSD (SPEC §6.2)
     if (!swap.isInternal) {
       totalVolumeUSD += volUSD;
     }
   }
 
-  return {
-    totalVolumeUSD,
-    totalFeesUSD,
-    protocolFees,
-    poolVolumes,
-  };
+  return { totalVolumeUSD, totalFeesUSD, protocolFees, poolVolumes };
 }

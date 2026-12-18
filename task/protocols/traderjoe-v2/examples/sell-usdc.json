@@ -1,0 +1,58 @@
+{
+  "description": "Trader Joe V2.1: sell 500 USDC.e (tokenX) for ~19 WAVAX (tokenY). amountsIn packs amountX=500e6 in lower 128 bits (amountY=0). totalFees packs feeX=1000000 in lower 128 bits. Tests bytes32 bit-unpacking for X-side input.",
+  "protocol": "traderjoe-v2",
+  "chain": "avalanche",
+  "input": {
+    "events": [
+      {
+        "txHash": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "logIndex": 0,
+        "blockNumber": 55000100,
+        "address": "0xd446eb1660f766d533beceef890df7a69d26f7d1",
+        "topics": [
+          "0xad7d6f97abf51ce18e17a38f4d70e975be9c0708474987bb3e26ad21bd93ca70",
+          "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b",
+          "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000000000000800000000000000000000000000000000000000000000000000000000000001dcd6500000000000000000107ad8f556c6c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003200000000000000000000000000000000000000000000000000000000000f42400000000000000000000000000000000000000000000000000000000000000000",
+        "removed": false
+      }
+    ],
+    "prices": {
+      "0xa7d7079b0fead91f3e65f86e8915cb59c1a4c664": "bigint:1000000000000000000",
+      "0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7": "bigint:25000000000000000000"
+    },
+    "tokens": {
+      "0xa7d7079b0fead91f3e65f86e8915cb59c1a4c664": { "decimals": 6 },
+      "0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7": { "decimals": 18 }
+    },
+    "registry": {
+      "0xd446eb1660f766d533beceef890df7a69d26f7d1": {
+        "protocol": "traderjoe-v2",
+        "kind": "dex-pool",
+        "tokenX": "0xa7d7079b0fead91f3e65f86e8915cb59c1a4c664",
+        "tokenY": "0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7",
+        "feeBps": 20
+      }
+    }
+  },
+  "expected": {
+    "totalVolumeUSD": "bigint:500000000000000000000",
+    "totalFeesUSD": "bigint:1000000000000000000",
+    "protocolFees": {
+      "traderjoe-v2": "bigint:1000000000000000000"
+    },
+    "poolVolumes": {
+      "0xd446eb1660f766d533beceef890df7a69d26f7d1": "bigint:500000000000000000000"
+    }
+  },
+  "arithmetic": {
+    "amountsIn": "unpack → amountX=500000000 (lower128), amountY=0 (upper128)",
+    "tokenIn": "USDC.e (tokenX, amountsIn.amountX > 0)",
+    "amountIn": "500000000 (500 USDC.e, 6 dec)",
+    "totalFees_unpack": "unpack → feeX=1000000 (lower128), feeY=0",
+    "feeAmount": "1000000 USDC.e (0.2% of 500e6)",
+    "volumeUSD": "500000000 * 1e18 / 1e6 = 500000000000000000000",
+    "feeUSD": "1000000 * 1e18 / 1e6 = 1000000000000000000"
+  }
+}

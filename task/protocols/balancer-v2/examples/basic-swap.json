@@ -1,0 +1,57 @@
+{
+  "description": "Balancer V2: sell 1 WETH for ~22 BAL via the 80/20 BAL/WETH pool. poolId encodes the pool address in its first 20 bytes. 0.3% fee on amountIn.",
+  "protocol": "balancer-v2",
+  "chain": "ethereum",
+  "input": {
+    "events": [
+      {
+        "txHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "logIndex": 0,
+        "blockNumber": 21500700,
+        "address": "0xba12222222228d8ba445958a75a0704d566bf2c8",
+        "topics": [
+          "0x2170c741c41531aec20e7c107c24eecfdd15e69c9bb0a8dd37b1840b9e0b207b",
+          "0x5c6ee304399dbdb9c8ef030ab642b10820db8f56000200000000000000000014",
+          "0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "0x000000000000000000000000ba100000625a3754423978a60c9317c58a424e3d"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000de0b6b3a7640000000000000000000000000000000000000000000000000001314fb37062980000",
+        "removed": false
+      }
+    ],
+    "prices": {
+      "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "bigint:3000000000000000000000",
+      "0xba100000625a3754423978a60c9317c58a424e3d": "bigint:5000000000000000000"
+    },
+    "tokens": {
+      "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": { "decimals": 18 },
+      "0xba100000625a3754423978a60c9317c58a424e3d": { "decimals": 18 }
+    },
+    "registry": {
+      "0x5c6ee304399dbdb9c8ef030ab642b10820db8f56": {
+        "protocol": "balancer-v2",
+        "kind": "dex-pool",
+        "swapFeePercentage": "bigint:3000000000000000"
+      }
+    }
+  },
+  "expected": {
+    "totalVolumeUSD": "bigint:3000000000000000000000",
+    "totalFeesUSD": "bigint:9000000000000000000",
+    "protocolFees": {
+      "balancer-v2": "bigint:9000000000000000000"
+    },
+    "poolVolumes": {
+      "0x5c6ee304399dbdb9c8ef030ab642b10820db8f56": "bigint:3000000000000000000000"
+    }
+  },
+  "arithmetic": {
+    "poolId": "0x5c6ee304...000014 → pool addr = first 20 bytes = 0x5c6ee304...db8f56",
+    "tokenIn": "WETH (topics[2] last 20 bytes)",
+    "amountIn": "1000000000000000000 (1 WETH)",
+    "swapFeePercentage": "3000000000000000 (0.3% in 1e18 basis)",
+    "feeAmount": "1e18 * 3e15 / 1e18 = 3000000000000000 WETH",
+    "volumeUSD": "1e18 * 3000e18 / 1e18 = 3000000000000000000000",
+    "feeUSD": "3e15 * 3000e18 / 1e18 = 9000000000000000000"
+  }
+}

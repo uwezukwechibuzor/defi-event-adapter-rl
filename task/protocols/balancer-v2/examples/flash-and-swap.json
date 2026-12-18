@@ -1,0 +1,74 @@
+{
+  "description": "Balancer V2: flash loan of 500k USDC ($250 fee) followed by a 1000 USDC→WETH swap (0.05% fee tier). Tests that flash loan fee adds to totalFeesUSD but NOT to poolVolumes or totalVolumeUSD.",
+  "protocol": "balancer-v2",
+  "chain": "ethereum",
+  "input": {
+    "events": [
+      {
+        "txHash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "logIndex": 0,
+        "blockNumber": 21500800,
+        "address": "0xba12222222228d8ba445958a75a0704d566bf2c8",
+        "topics": [
+          "0x0d7d75e01ab95780d3cd1c8ec0dd6c2ce19e3a20427eec8bf53283b6fb8e95f0",
+          "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b",
+          "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+        ],
+        "data": "0x000000000000000000000000000000000000000000000000000000746a528800000000000000000000000000000000000000000000000000000000000ee6b280",
+        "removed": false
+      },
+      {
+        "txHash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "logIndex": 1,
+        "blockNumber": 21500800,
+        "address": "0xba12222222228d8ba445958a75a0704d566bf2c8",
+        "topics": [
+          "0x2170c741c41531aec20e7c107c24eecfdd15e69c9bb0a8dd37b1840b9e0b207b",
+          "0x96646936b91d6b9d7d0c47c496afbf3d6ec7b6f8000200000000000000000019",
+          "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
+        ],
+        "data": "0x000000000000000000000000000000000000000000000000000000003b9aca00000000000000000000000000000000000000000000000000049f0dbc56348000",
+        "removed": false
+      }
+    ],
+    "prices": {
+      "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000",
+      "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "bigint:3000000000000000000000"
+    },
+    "tokens": {
+      "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": { "decimals": 6 },
+      "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": { "decimals": 18 }
+    },
+    "registry": {
+      "0x96646936b91d6b9d7d0c47c496afbf3d6ec7b6f8": {
+        "protocol": "balancer-v2",
+        "kind": "dex-pool",
+        "swapFeePercentage": "bigint:500000000000000"
+      }
+    }
+  },
+  "expected": {
+    "totalVolumeUSD": "bigint:1000000000000000000000",
+    "totalFeesUSD": "bigint:250500000000000000000",
+    "protocolFees": {
+      "balancer-v2": "bigint:250500000000000000000"
+    },
+    "poolVolumes": {
+      "0x96646936b91d6b9d7d0c47c496afbf3d6ec7b6f8": "bigint:1000000000000000000000"
+    }
+  },
+  "arithmetic": {
+    "flash_loan_token": "USDC (topics[2] of FlashLoan event)",
+    "flash_feeAmount": "250000000 (250 USDC)",
+    "flash_feeUSD": "250000000 * 1e18 / 1e6 = 250000000000000000000",
+    "flash_volume": "0 (principal excluded from volume)",
+    "swap_pool": "0x96646936b91d6b9d7d0c47c496afbf3d6ec7b6f8 (first 20 bytes of poolId)",
+    "swap_amountIn": "1000000000 (1000 USDC, 6 dec)",
+    "swap_swapFeePercentage": "500000000000000 (0.05% in 1e18 basis)",
+    "swap_feeAmount": "1000000000 * 500000000000000 / 1e18 = 500000 USDC",
+    "swap_feeUSD": "500000 * 1e18 / 1e6 = 500000000000000000",
+    "swap_volUSD": "1000000000 * 1e18 / 1e6 = 1000000000000000000000",
+    "totalFeesUSD": "250000000000000000000 + 500000000000000000 = 250500000000000000000"
+  }
+}

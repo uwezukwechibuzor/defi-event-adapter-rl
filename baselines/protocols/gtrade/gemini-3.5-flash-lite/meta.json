@@ -1,0 +1,8 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "status": "done",
+  "granular": 1,
+  "durationMs": 11222,
+  "runAt": "2026-12-18T21:10:48.949Z",
+  "protocol": "gtrade"
+}

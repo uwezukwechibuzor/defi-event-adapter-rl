@@ -1,0 +1,8 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "status": "done",
+  "granular": 1,
+  "durationMs": 12916,
+  "runAt": "2026-12-18T21:10:37.232Z",
+  "protocol": "balancer-v2"
+}

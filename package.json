@@ -18,6 +18,8 @@
     "fixtures:build": "tsx scripts/build-fixtures.ts",
     "fixtures:check": "tsx scripts/build-fixtures.ts --check",
     "grade": "tsx scripts/grade.ts",
+    "baseline": "tsx scripts/run-baseline.ts",
+    "package:task": "tsx scripts/package-task.ts",
     "verify": "npm run typecheck && npm run lint && npm run fixtures:check && npm test && npm run test:coverage && npm run grade -- --submission src --out tmp/reward.reference.json --expect-reward 1"
   },
   "dependencies": {

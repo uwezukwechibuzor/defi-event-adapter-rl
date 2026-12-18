@@ -1,0 +1,49 @@
+{
+  "description": "Public example: a single WETH→USDC swap on uniswap-v3. 1.5 WETH in, fee 0.003 WETH.",
+  "input": {
+    "events": [
+      {
+        "txHash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "logIndex": 0,
+        "blockNumber": 21500000,
+        "address": "0x1234567890abcdef1234567890abcdef12345678",
+        "topics": [
+          "0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226",
+          "0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+          "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+        ],
+        "data": "0x00000000000000000000000000000000000000000000000014d1120d7b1600000000000000000000000000000000000000000000000000000000000165a0bc00000000000000000000000000000000000000000000000000000aa87bee5380000000000000000000000000000000000000000000000000000000000000000000",
+        "removed": false
+      }
+    ],
+    "prices": {
+      "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "bigint:3000000000000000000000",
+      "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+    },
+    "tokens": {
+      "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": { "decimals": 18 },
+      "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": { "decimals": 6 }
+    },
+    "registry": {
+      "0x1234567890abcdef1234567890abcdef12345678": {
+        "protocol": "uniswap-v3",
+        "kind": "dex-pool"
+      }
+    }
+  },
+  "expected": {
+    "totalVolumeUSD": "bigint:4500000000000000000000",
+    "totalFeesUSD": "bigint:9000000000000000000",
+    "protocolFees": {
+      "uniswap-v3": "bigint:9000000000000000000"
+    },
+    "poolVolumes": {
+      "0x1234567890abcdef1234567890abcdef12345678": "bigint:4500000000000000000000"
+    }
+  },
+  "arithmetic": {
+    "volume": "1500000000000000000 * 3000000000000000000000 / 1e18 = 4500000000000000000000",
+    "fee": "3000000000000000 * 3000000000000000000000 / 1e18 = 9000000000000000000"
+  }
+}

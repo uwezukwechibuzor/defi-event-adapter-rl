@@ -1,6 +1,14 @@
 node_modules
 dist
+dist-task
 coverage
 .git
-.env*
+.env
+.env.*
+!.env.example
 tmp
+out
+*.log
+reward*.json
+.DS_Store
+*.tsbuildinfo

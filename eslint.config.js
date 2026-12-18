@@ -37,6 +37,10 @@ export default tseslint.config(
         { object: 'Number', property: 'parseFloat', message: bigintOnlyMessage },
         { object: 'Number', property: 'parseInt', message: bigintOnlyMessage },
       ],
+      '@typescript-eslint/restrict-template-expressions': [
+        'error',
+        { allowNumber: true },
+      ],
       '@typescript-eslint/no-unused-vars': [
         'error',
         {

@@ -1,0 +1,54 @@
+{
+  "description": "Uniswap V2: sell 1 WETH for 3000 USDC on the USDC/WETH pool. 0.3% fee on amountIn.",
+  "protocol": "uniswap-v2",
+  "chain": "ethereum",
+  "input": {
+    "events": [
+      {
+        "txHash": "0x1111111111111111111111111111111111111111111111111111111111111111",
+        "logIndex": 0,
+        "blockNumber": 21500100,
+        "address": "0xb4e16d0168e52d35cacd2c6185b44281ec28c9dc",
+        "topics": [
+          "0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822",
+          "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b",
+          "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+        ],
+        "data": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000b2d05e000000000000000000000000000000000000000000000000000000000000000000",
+        "removed": false
+      }
+    ],
+    "prices": {
+      "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "bigint:3000000000000000000000",
+      "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+    },
+    "tokens": {
+      "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": { "decimals": 18 },
+      "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": { "decimals": 6 }
+    },
+    "registry": {
+      "0xb4e16d0168e52d35cacd2c6185b44281ec28c9dc": {
+        "protocol": "uniswap-v2",
+        "kind": "dex-pool"
+      }
+    }
+  },
+  "expected": {
+    "totalVolumeUSD": "bigint:3000000000000000000000",
+    "totalFeesUSD": "bigint:9000000000000000000",
+    "protocolFees": {
+      "uniswap-v2": "bigint:9000000000000000000"
+    },
+    "poolVolumes": {
+      "0xb4e16d0168e52d35cacd2c6185b44281ec28c9dc": "bigint:3000000000000000000000"
+    }
+  },
+  "arithmetic": {
+    "pool_token0": "USDC (0xa0b8... < 0xc02a...), token1 = WETH",
+    "tokenIn": "WETH (amount1In = 1e18 > 0)",
+    "amountIn": "1000000000000000000",
+    "volumeUSD": "1000000000000000000 * 3000000000000000000000 / 1e18 = 3000000000000000000000",
+    "feeAmount": "1000000000000000000 * 3 / 1000 = 3000000000000000",
+    "feeUSD": "3000000000000000 * 3000000000000000000000 / 1e18 = 9000000000000000000"
+  }
+}

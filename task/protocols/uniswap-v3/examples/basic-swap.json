@@ -1,0 +1,56 @@
+{
+  "description": "Uniswap V3 USDC/WETH 0.05% pool: sell 1 WETH, receive 3000 USDC. amount1=+1e18 (WETH in), amount0=-3000e6 (USDC out). feePips=500.",
+  "protocol": "uniswap-v3",
+  "chain": "ethereum",
+  "input": {
+    "events": [
+      {
+        "txHash": "0x3333333333333333333333333333333333333333333333333333333333333333",
+        "logIndex": 0,
+        "blockNumber": 21500300,
+        "address": "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640",
+        "topics": [
+          "0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67",
+          "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b",
+          "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+        ],
+        "data": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffff4d2fa2000000000000000000000000000000000000000000000000000de0b6b3a76400000000000000000000000000000000000011590424e08fcd585956d10000000000000000000000000000000000000000000000000000000000002386f26fc10000fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd0030",
+        "removed": false
+      }
+    ],
+    "prices": {
+      "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "bigint:3000000000000000000000",
+      "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+    },
+    "tokens": {
+      "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": { "decimals": 18 },
+      "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": { "decimals": 6 }
+    },
+    "registry": {
+      "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": {
+        "protocol": "uniswap-v3",
+        "kind": "dex-pool",
+        "feePips": 500
+      }
+    }
+  },
+  "expected": {
+    "totalVolumeUSD": "bigint:3000000000000000000000",
+    "totalFeesUSD": "bigint:1500000000000000000",
+    "protocolFees": {
+      "uniswap-v3": "bigint:1500000000000000000"
+    },
+    "poolVolumes": {
+      "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640": "bigint:3000000000000000000000"
+    }
+  },
+  "arithmetic": {
+    "data_word0": "0xffffffff...4d2fa200 = int256(-3000000000) = -3e9 (USDC flows OUT of pool)",
+    "data_word1": "0x0000...0de0b6b3a7640000 = 1000000000000000000 = 1e18 (WETH flows INTO pool)",
+    "tokenIn": "WETH (token1, amount1 = +1e18 > 0)",
+    "amountIn": "1000000000000000000",
+    "volumeUSD": "1e18 * 3000e18 / 1e18 = 3000000000000000000000",
+    "feeAmount": "1e18 * 500 / 1000000 = 500000000000000",
+    "feeUSD": "500000000000000 * 3000e18 / 1e18 = 1500000000000000000"
+  }
+}

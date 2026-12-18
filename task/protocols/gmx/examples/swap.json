@@ -1,0 +1,56 @@
+{
+  "description": "GMX V1 (Arbitrum): sell 1 WETH for USDC.e. amountOut=3000 USDC.e, amountOutAfterFees=2985 USDC.e (0.5% fee = 15 USDC.e = $15). No indexed params — all fields in data.",
+  "protocol": "gmx",
+  "chain": "arbitrum",
+  "input": {
+    "events": [
+      {
+        "txHash": "0x6666666666666666666666666666666666666666666666666666666666666666",
+        "logIndex": 0,
+        "blockNumber": 190000000,
+        "address": "0x489ee077994b6658eafa855c308275ead8097c4a",
+        "topics": [
+          "0x0874b2d545cb271cdbda4e093020c452328b24af12382ed62c4d00f5c26709db"
+        ],
+        "data": "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b00000000000000000000000082af49447d8a07e3bd95bd0d56f35241523fbab1000000000000000000000000ff970a61a04b1ca14834a43f5de4533ebddb5cc80000000000000000000000000000000000000000000000000de0b6b3a764000000000000000000000000000000000000000000000000000000000000b2d05e0000000000000000000000000000000000000000000000000000000000b1eb7c400000000000000000000000000000000000000000000000000000000000000032",
+        "removed": false
+      }
+    ],
+    "prices": {
+      "0x82af49447d8a07e3bd95bd0d56f35241523fbab1": "bigint:3000000000000000000000",
+      "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8": "bigint:1000000000000000000"
+    },
+    "tokens": {
+      "0x82af49447d8a07e3bd95bd0d56f35241523fbab1": { "decimals": 18 },
+      "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8": { "decimals": 6 }
+    },
+    "registry": {
+      "0x489ee077994b6658eafa855c308275ead8097c4a": {
+        "protocol": "gmx",
+        "kind": "dex-vault"
+      }
+    }
+  },
+  "expected": {
+    "totalVolumeUSD": "bigint:3000000000000000000000",
+    "totalFeesUSD": "bigint:15000000000000000000",
+    "protocolFees": {
+      "gmx": "bigint:15000000000000000000"
+    },
+    "poolVolumes": {
+      "0x489ee077994b6658eafa855c308275ead8097c4a": "bigint:3000000000000000000000"
+    }
+  },
+  "arithmetic": {
+    "data_word0": "account = 0x...d3cda... (last 20 bytes)",
+    "data_word1": "tokenIn = 0x82af49... = WETH on Arbitrum",
+    "data_word2": "tokenOut = 0xff970a... = USDC.e on Arbitrum",
+    "data_word3": "amountIn = 0xde0b6b3a7640000 = 1000000000000000000 = 1 WETH",
+    "data_word4": "amountOut = 0xb2d05e00 = 3000000000 = 3000 USDC.e",
+    "data_word5": "amountOutAfterFees = 0xb1eb7c40 = 2985000000 = 2985 USDC.e",
+    "data_word6": "feeBasisPoints = 0x32 = 50 = 0.5% (informational)",
+    "volumeUSD": "1e18 * 3000e18 / 1e18 = 3000000000000000000000",
+    "feeTokenOut": "3000000000 - 2985000000 = 15000000 (15 USDC.e)",
+    "feeUSD": "15000000 * 1e18 / 1e6 = 15000000000000000000"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "description": "Curve 3pool: sell 1000 DAI (index 0), receive 998 USDC (index 1). Fee = 0.04% of tokens_sold.",
+  "protocol": "curve",
+  "chain": "ethereum",
+  "input": {
+    "events": [
+      {
+        "txHash": "0x5555555555555555555555555555555555555555555555555555555555555555",
+        "logIndex": 0,
+        "blockNumber": 21500500,
+        "address": "0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7",
+        "topics": [
+          "0x8b3e96f2b889fa771c53c981b40daf005f63f637f1869f707052d15a3dd97140",
+          "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+        ],
+        "data": "0x000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000003635c9adc5dea000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000003b7c4580",
+        "removed": false
+      }
+    ],
+    "prices": {
+      "0x6b175474e89094c44da98b954eedeac495271d0f": "bigint:1000000000000000000",
+      "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+    },
+    "tokens": {
+      "0x6b175474e89094c44da98b954eedeac495271d0f": { "decimals": 18 },
+      "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": { "decimals": 6 }
+    },
+    "registry": {
+      "0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7": {
+        "protocol": "curve",
+        "kind": "dex-pool",
+        "coins": [
+          "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "0xdac17f958d2ee523a2206206994597c13d831ec7"
+        ]
+      }
+    }
+  },
+  "expected": {
+    "totalVolumeUSD": "bigint:1000000000000000000000",
+    "totalFeesUSD": "bigint:400000000000000000",
+    "protocolFees": {
+      "curve": "bigint:400000000000000000"
+    },
+    "poolVolumes": {
+      "0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7": "bigint:1000000000000000000000"
+    }
+  },
+  "arithmetic": {
+    "data_word0": "sold_id = 0 → coins[0] = DAI (0x6b17…)",
+    "data_word1": "tokens_sold = 0x3635c9adc5dea00000 = 1000000000000000000000 = 1000 DAI",
+    "data_word2": "bought_id = 1 → coins[1] = USDC",
+    "data_word3": "tokens_bought = 0x3b7c4580 = 998000000 = 998 USDC (informational)",
+    "soldToken": "DAI, decimals = 18",
+    "volumeUSD": "1000e18 * 1e18 / 1e18 = 1000000000000000000000",
+    "feeAmount": "1000e18 * 4 / 10000 = 400000000000000000",
+    "feeUSD": "400000000000000000 * 1e18 / 1e18 = 400000000000000000"
+  }
+}

@@ -1,0 +1,294 @@
+# defi-event-adapter-rl
+
+A production-grade reinforcement-learning environment for training and evaluating AI on DeFi on-chain data processing.
+
+[![CI](https://github.com/uwezukwechibuzor/defi-event-adapter-rl/actions/workflows/ci.yml/badge.svg)](https://github.com/uwezukwechibuzor/defi-event-adapter-rl/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+---
+
+## TL;DR
+
+```bash
+npm ci
+npm run verify
+docker compose up --build --exit-code-from verifier
+```
+
+---
+
+## What does "DefiLlama-style" mean?
+
+[DefiLlama](https://defillama.com) is the most widely used open dashboard for DeFi. It tracks how much money
+is locked in protocols (TVL), how much is traded (volume), and how much the protocols earn (fees).
+
+It gets those numbers from **adapters**: small pieces of code, one per protocol, that read raw blockchain
+data (swap events, flash loans, transfers) and turn it into clean totals:
+
+- **Volume**: how much trading actually happened, in USD
+- **Fees**: how much the protocol earned, in USD
+
+A *DefiLlama-style adapter* follows the same idea: raw on-chain events in, correct USD volume and fees out.
+
+This repo is a **simplified, self-contained version** of that job, with its own exact rules in [`SPEC.md`](SPEC.md).
+We deliberately fill the data with the edge cases that trip up real adapters: multi-hop routes, flash loans,
+rebasing tokens, reverted calls, fake events and precision traps. Current AI models get these wrong in
+predictable ways, and every answer can be checked exactly, which makes it a useful RL training and evaluation task.
+
+---
+
+## What it tests
+
+The evaluated agent must implement:
+
+```typescript
+calculateFeesAndVolume(input: AdapterInput): AdapterResult
+```
+
+That function converts raw EVM logs into correct USD volume and fees — the same job as a DefiLlama adapter,
+but with an exact written contract and adversarial fixtures.
+
+**Why it matters:** DefiLlama-style adapters run TVL/volume/fee dashboards watched by thousands of people.
+Wrong adapters inflate or deflate protocol metrics, mislead investors, and distort DeFi research. Getting
+them right requires handling dozens of subtle on-chain behaviors correctly and simultaneously.
+
+---
+
+## The task
+
+### Input / output
+
+```typescript
+interface AdapterInput {
+  events:   RawEvent[];                    // raw EVM logs, any order
+  prices:   Record<string, bigint>;        // token address → USD price (18-dec fixed point)
+  tokens:   Record<string, TokenMeta>;     // token address → { decimals, rebasing? }
+  registry: Record<string, ContractMeta>; // contract address → { protocol, kind }
+}
+
+interface AdapterResult {
+  totalVolumeUSD: bigint;                  // sum of entry-leg swap volumes
+  totalFeesUSD:   bigint;                  // sum of all swap fees + flash premiums
+  protocolFees:   Record<string, bigint>;  // protocol name → fee sum
+  poolVolumes:    Record<string, bigint>;  // pool address → volume (all legs, incl. continuation)
+}
+```
+
+See [`SPEC.md`](SPEC.md) for the full contract.
+
+### Worked example: 2-hop route
+
+WETH → USDC on Pool A, then USDC → WETH on Pool B (recipient of leg 1 = Pool B).
+
+```
+Leg 1 (Pool A, WETH→USDC):  amountIn = 1 WETH, feeAmount = 0.003 WETH
+Leg 2 (Pool B, USDC→WETH):  amountIn = 2800 USDC, feeAmount = 8.4 USDC
+                             (Leg 2 is a continuation — recipient of leg 1 was Pool B)
+
+WETH price = $3,000; USDC price = $1
+
+                  Reference (correct)         Naive (wrong)
+totalVolumeUSD  = $3,000                      $5,800   ← double-counts leg 2
+poolVolumes     = { Pool A: $3,000,           { Pool A: $3,000 }  ← misses Pool B
+                    Pool B: $2,800 }
+totalFeesUSD    = $9 + $0.0000084            $9        ← misses continuation fee
+```
+
+---
+
+## Why frontier models fail
+
+| Failure mode | Fixture | Naive (wrong) | Correct |
+|---|---|---|---|
+| Double-counts multi-hop routes | `double-count-internal` | adds leg 2 to `totalVolumeUSD` | entry legs only; Pool B still gets `poolVolumes` |
+| Flash principal as volume | `flash-loan-fee` | `totalVolumeUSD` += 1M USDC | 0 volume; premium (500 USDC = $500) goes to fees |
+| Uses raw shares for rebasing token | `rebasing-token` | vol = 1 stETH × $3000 = $3000 | shares × index / 1e27 → 1.1 stETH × $3000 = $3300 |
+| Counts events in reverted frames | `failed-internal-call` | swap counted (child frame succeeded) | dropped (parent frame failed) |
+| Per-leg rounding vs aggregate | `precision-edge` | 2 × floor(5 × $3 / 10) = 2 | floor(10 × $3 / 10) = 3 |
+| Number() precision loss | `precision-edge` | 2^53+1 loses the +1 in float | BigInt preserves exact value |
+| Counts spoofed emitters | `integrity` | spoofed event counted | unregistered emitter → ignored |
+| Re-counts duplicate logs | `integrity` | 2× for identical (txHash, logIndex) | deduplicated → counted once |
+
+---
+
+## Reward
+
+### Formula
+
+```
+granular = Σ_category  weight_c × (passed_c / total_c)   [rounded to 4 dp]
+binary   = 1  iff  all categories fully passed
+```
+
+### Category weights
+
+| Category | Weight | Tests |
+|---|---|---|
+| `happy` | 10% | Single-swap, basic aggregation |
+| `multihop` | 15% | 2-hop and cross-protocol routes |
+| `flash` | 15% | Principal excluded, premium as fees, in-tx swaps |
+| `rebase` | 15% | stETH-like tokens, correct index selection |
+| `frames` | 15% | Reverted calls, nested frames, cycle detection |
+| `precision` | 10% | BigInt math, 0-dec tokens, 2^256-1 amounts |
+| `integrity` | 5% | Dedup, reorg, spoofed emitters, case normalization |
+| `validation` | 10% | INVALID_INPUT, MALFORMED_EVENT, MISSING_PRICE, ... |
+| `properties` | 5% | Permutation invariance, non-negativity, fast-check |
+
+### `reward.json` schema
+
+```json
+{
+  "schema": "defi-adapter-rl/v1",
+  "binary": 1,
+  "granular": 0.9375,
+  "status": "ok",
+  "categories": {
+    "happy": { "passed": 7, "total": 7, "weight": 0.1 }
+  },
+  "failed": [],
+  "durationMs": 4200,
+  "fixturesSha256": "abc123..."
+}
+```
+
+### Timeouts
+
+Per-test timeout: 5 s. Total suite: 120 s. The Docker verifier enforces `mem_limit: 1g` and `pids_limit: 256`.
+
+---
+
+## Integrity guarantees
+
+| Guarantee | Mechanism |
+|---|---|
+| Hand-derived oracles | Expected values in `data/specs/*.ts` carry explicit arithmetic comments; never computed by running the adapter |
+| Fixture integrity | `data/events/MANIFEST.json` stores sha256 of every fixture JSON; grader verifies on every run |
+| Hidden test suite | `tests/task/` and `data/events/` are not in `task/` (the agent only sees `task/`) |
+| Hermetic Docker | `network_mode: none`, `read_only: true`, `cap_drop: ALL`, `no-new-privileges`, 1 GB memory limit |
+| Anti-reward-hacking | Submission loaded only via `ADAPTER_PATH` alias; graded tests import only from `@adapter` |
+| Discriminativeness | 13 negative controls each score < 1.0 (see table in [baselines/README.md](baselines/README.md)); `tests/meta/discrimination.test.ts` verifies this |
+
+### Negative controls
+
+Each control is the reference with **exactly one realistic bug**:
+
+| Control | Bug | Target category |
+|---|---|---|
+| `double-count-routes` | continuation legs add to `totalVolumeUSD` | multihop |
+| `no-pool-volume-for-hops` | continuation legs omitted from `poolVolumes` | multihop |
+| `flash-principal-as-volume` | principal counted as volume | flash |
+| `missing-flash-premium` | premium never counted | flash |
+| `shares-as-amounts` | no rebase conversion | rebase |
+| `first-rebase-index` | uses earliest index, not latest-before | rebase |
+| `own-frame-only` | ignores ancestor frame failure | frames |
+| `round-at-end` | floors once on aggregate, not per leg | precision |
+| `float-math` | converts to `Number` for USD math | precision |
+| `no-dedup` | counts duplicate logs twice | integrity |
+| `trust-any-emitter` | counts Swaps from unregistered emitters | integrity |
+| `case-sensitive` | does not lowercase addresses | integrity |
+| `eager-price-check` | throws on missing price for dropped events | validation |
+
+---
+
+## Running
+
+### Local
+
+```bash
+npm ci
+npm run typecheck        # tsc --noEmit
+npm run lint             # eslint (includes BigInt-only rules for src/)
+npm run fixtures:check   # verify fixture JSON is up-to-date
+npm test                 # full vitest suite (338 tests)
+npm run test:coverage    # 95% threshold (lines/branches/functions/statements)
+npm run grade -- --submission src --out reward.json --expect-reward 1
+```
+
+### Docker verifier
+
+```bash
+docker compose up --build --exit-code-from verifier
+```
+
+Runs `npm run verify` in a fully hermetic container (`network_mode: none`, read-only FS).
+
+### Grade a submission
+
+```bash
+# Local
+npm run grade -- --submission /path/to/submission --out reward.json
+
+# Docker
+make docker-grade SUBMISSION=/path/to/submission OUT=./out
+```
+
+The submission directory must contain `adapter.ts` with a named export `calculateFeesAndVolume`.
+
+### CI
+
+GitHub Actions (`.github/workflows/ci.yml`) runs `npm run verify` and `docker compose up --build --exit-code-from verifier` on every push and pull request to `main`.
+
+---
+
+## Baselines
+
+See [baselines/README.md](baselines/README.md) for the evaluation protocol, failure-mode taxonomy, and results.
+
+| Model | Status | Granular reward |
+|---|---|---|
+| claude-sonnet-4-5 | pending | — |
+| gpt-4o | pending | — |
+| gemini-1.5-pro | pending | — |
+
+Run `npm run baseline -- --model <model-id>` to populate a baseline (requires the relevant API key in the environment).
+
+---
+
+## Project structure
+
+```
+SPEC.md                  authoritative semantics (the source of truth)
+src/                     reference solution
+  types.ts               public types (AdapterInput, AdapterResult, …)
+  errors.ts              AdapterValidationError + ErrorCode union
+  abi.ts                 event signatures, topic0 constants, word-level decoders
+  normalize.ts           address/hash normalization, input validation
+  frames.ts              call-frame graph resolution
+  rebase.ts              share → underlying conversion
+  routes.ts              multi-hop continuation detection
+  math.ts                toUsd(), bigint helpers
+  adapter.ts             calculateFeesAndVolume (public entry)
+  mock-rpc.ts            deterministic in-memory log source for local experiments
+  index.ts               public re-exports
+data/specs/*.ts          human-readable fixture sources with hand-derived expected values
+data/events/*.json       generated fixtures (bigints as decimal strings)
+scripts/                 build-fixtures.ts, grade.ts, package-task.ts, run-baseline.ts
+tests/unit/              tests for reference internals (not graded)
+tests/task/              graded suite (imports only via @adapter alias)
+tests/meta/              grader discriminativeness: reference = 1.0, every NC < 1.0
+task/                    what the evaluated agent receives (TASK.md, SPEC.md, starter, examples)
+baselines/               eval prompt, negative controls, model run results
+Dockerfile               multi-stage: deps → verifier → grader
+docker-compose.yml       hermetic verifier + optional grader service
+Makefile                 convenience targets (verify, docker-test, docker-grade, …)
+.github/workflows/ci.yml CI: verify + docker compose on every push/PR
+```
+
+---
+
+## Extending
+
+Add a new failure mode in 6 steps:
+
+1. **Write the rule in `SPEC.md`** — give it a numbered rule and a worked example.
+2. **Add a fixture spec** in `data/specs/my-case.fixture.ts` with hand-derived expected values in arithmetic comments.
+3. **Build the fixture**: `npm run fixtures:build` — this regenerates `data/events/*.json` and updates `MANIFEST.json`.
+4. **Write a graded test** in `tests/task/` with the appropriate category tag (`[multihop]`, `[flash]`, etc.).
+5. **Add a negative control** in `baselines/negative-controls/my-bug/adapter.ts` — copy the reference and change the minimum to introduce the bug.
+6. **Run `npm run verify`** — reference must still score 1.0, new NC must score < 1.0, new test must pass on the reference and fail on the NC.
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).

@@ -97,33 +97,6 @@ poolVolumes     — { vaultAddress: volumeUSD } (all lowercase keys)
 
 ---
 
-## Worked arithmetic: swap.json
-
-```
-Vault   : GMX V1 Arbitrum (0x489ee0…)
-tokenIn  = WETH Arb (0x82af49…), decimals = 18
-tokenOut = USDC.e Arb (0xff970a…), decimals = 6
-amountIn           = 1_000_000_000_000_000_000  (1 WETH)
-amountOut          =         3_000_000_000       (3000 USDC.e)
-amountOutAfterFees =         2_985_000_000       (2985 USDC.e, net of 0.5% fee)
-feeBasisPoints     = 50                          (= 0.5%)
-
-WETH price  = 3_000_000_000_000_000_000_000  (=$3000, 18-dec)
-USDC.e price = 1_000_000_000_000_000_000  (=$1, 18-dec)
-
-volumeUSD = 1e18 × 3000e18 / 1e18 = 3_000_000_000_000_000_000_000  ($3000)
-
-feeTokenOut = 3_000_000_000 − 2_985_000_000 = 15_000_000  (15 USDC.e)
-feeUSD      = 15_000_000 × 1e18 / 1e6 = 15_000_000_000_000_000_000  ($15)
-
-totalVolumeUSD = 3_000_000_000_000_000_000_000
-totalFeesUSD   = 15_000_000_000_000_000_000
-protocolFees   = { "gmx": 15_000_000_000_000_000_000 }
-poolVolumes    = { "0x489ee0…": 3_000_000_000_000_000_000_000 }
-```
-
----
-
 ## Edge cases
 
 ### Price for tokenOut

@@ -340,7 +340,8 @@ async function main(): Promise<void> {
   const shimSrc = path.join(ROOT, 'task', 'starter', 'types-shim.ts');
   const typesSrc = path.join(ROOT, 'task', 'starter', 'types.ts');
   const typesDst = path.join(outDir, 'types.ts');
-  if (!existsSync(typesDst)) cpSync(existsSync(shimSrc) ? shimSrc : typesSrc, typesDst);
+  // Always overwrite — shim may have been added after a prior run wrote the real types.ts
+  cpSync(existsSync(shimSrc) ? shimSrc : typesSrc, typesDst);
 
   const errorsSrc = path.join(ROOT, 'task', 'starter', 'errors.ts');
   const errorsDst = path.join(outDir, 'errors.ts');

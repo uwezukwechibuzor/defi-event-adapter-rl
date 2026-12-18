@@ -95,28 +95,6 @@ poolVolumes     — {} (empty)
 
 ---
 
-## Worked arithmetic: flash-loan.json
-
-```
-Pool  : Aave V3 Ethereum Pool (0x87870b…)
-Asset : USDC (topics[2] → 0xa0b8…), decimals = 6
-amount  = 1_000_000_000_000  (1,000,000 USDC = 1M × 10^6)
-premium =     900_000_000  (900 USDC = 9 basis points of 1M)
-
-USDC price = 1_000_000_000_000_000_000  (=$1, 18-dec fixed-point)
-
-feeUSD = 900_000_000 × 1_000_000_000_000_000_000 / 10^6
-       = 900_000_000_000_000_000_000 / 1_000_000
-       = 900_000_000_000_000_000  ($900)
-
-totalVolumeUSD = 0
-totalFeesUSD   = 900_000_000_000_000_000
-protocolFees   = { "aave-v3": 900_000_000_000_000_000 }
-poolVolumes    = {}
-```
-
----
-
 ## Edge cases
 
 ### Unregistered emitters

@@ -105,49 +105,6 @@ poolVolumes     — { poolAddress: amountIn_USD } for every leg (all lowercase k
 
 ---
 
-## Worked arithmetic: basic-swap.json
-
-```
-Pool   : USDC/WETH (0xb4e16d…)
-tokenIn: WETH (0xc02a…)        decimals = 18
-amountIn = 1_000_000_000_000_000_000  (1 WETH)
-
-WETH price = 3_000_000_000_000_000_000_000  (=$3000, 18-dec fixed-point)
-
-volumeUSD = 1e18 * 3000e18 / 1e18 = 3_000_000_000_000_000_000_000
-feeAmount = 1e18 * 3 / 1000       = 3_000_000_000_000_000
-feeUSD    = 3e15 * 3000e18 / 1e18 = 9_000_000_000_000_000_000
-
-totalVolumeUSD = 3_000_000_000_000_000_000_000
-totalFeesUSD   = 9_000_000_000_000_000_000
-protocolFees   = { "uniswap-v2": 9_000_000_000_000_000_000 }
-poolVolumes    = { "0xb4e16d…": 3_000_000_000_000_000_000_000 }
-```
-
-## Worked arithmetic: multi-hop.json
-
-```
-Leg 1 (Pool A = USDC/WETH, entry leg):
-  tokenIn = WETH, amountIn = 1e18
-  to = Pool B  → Leg 2 IS a continuation
-  volumeUSD = 1e18 * 3000e18 / 1e18 = 3000e18
-  feeUSD    = 3e15 * 3000e18 / 1e18 = 9e18
-
-Leg 2 (Pool B = DAI/USDC, continuation):
-  tokenIn = USDC (amount1In = 3000e6), to = USER
-  continuation → not added to totalVolumeUSD
-  poolVolumeUSD = 3000e6 * 1e18 / 1e6 = 3000e18
-  feeAmount = 3000e6 * 3 / 1000 = 9e6 USDC
-  feeUSD    = 9e6 * 1e18 / 1e6  = 9e18
-
-totalVolumeUSD = 3000e18             (leg 1 only)
-totalFeesUSD   = 9e18 + 9e18 = 18e18 (both legs)
-protocolFees   = { "uniswap-v2": 18e18 }
-poolVolumes    = { pool_A: 3000e18, pool_B: 3000e18 }
-```
-
----
-
 ## Starter notes
 
 - The registry maps **pool addresses** (not token addresses) to `{ protocol: "uniswap-v2", kind: "dex-pool" }`.

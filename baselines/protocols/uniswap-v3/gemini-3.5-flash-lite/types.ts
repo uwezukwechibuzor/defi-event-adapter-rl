@@ -17,6 +17,11 @@ export const TokenMeta: unknown = undefined;
 export const ContractMeta: unknown = undefined;
 export const DecodedSwap: unknown = undefined;
 
+// Re-export the real error class so models that do
+//   import { AdapterValidationError } from './types'
+// instead of  './errors'  still get the real class.
+export { AdapterValidationError } from './errors';
+
 // Type-only exports (safe — these never become runtime values)
 export type ErrorCode =
   | 'INVALID_INPUT'

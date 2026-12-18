@@ -117,30 +117,6 @@ poolVolumes     — { poolAddress: volumeUSD } (all lowercase keys)
 
 ---
 
-## Worked arithmetic: stableswap.json
-
-```
-Pool   : Curve 3pool (0xbebc44…)
-sold_id    = 0 → DAI  (0x6b17…), decimals = 18
-bought_id  = 1 → USDC (0xa0b8…), decimals = 6
-tokens_sold    = 1_000_000_000_000_000_000_000  (1000 DAI = 1000 × 10^18)
-tokens_bought  =             998_000_000        (998 USDC = 998 × 10^6)
-
-DAI price = 1_000_000_000_000_000_000  (=$1, 18-dec fixed-point)
-
-volumeUSD = 1000e18 × 1e18 / 1e18 = 1_000_000_000_000_000_000_000
-feeAmount = 1000e18 × 4 / 10_000  = 400_000_000_000_000_000
-feeUSD    = 400_000_000_000_000_000 × 1e18 / 1e18
-          = 400_000_000_000_000_000  ($0.40)
-
-totalVolumeUSD = 1_000_000_000_000_000_000_000
-totalFeesUSD   = 400_000_000_000_000_000
-protocolFees   = { "curve": 400_000_000_000_000_000 }
-poolVolumes    = { "0xbebc44…": 1_000_000_000_000_000_000_000 }
-```
-
----
-
 ## Edge cases
 
 ### Multi-asset pools

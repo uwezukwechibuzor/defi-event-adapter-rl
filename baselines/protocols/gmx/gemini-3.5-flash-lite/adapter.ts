@@ -1,14 +1,10 @@
 import { AdapterInput, AdapterResult, RawEvent } from './types';
 import { AdapterValidationError } from './errors';
 
-// GMX V1 Swap event selector
-const SWAP_TOPIC0 = '0x0874b2d545cb271cdbda4e093020c452328b24af12382ed62c4d00f5c26709db';
+const GMX_VAULT = '0x489ee077994b6658eafa855c308275ead8097c4a'.toLowerCase();
+const SWAP_TOPIC = '0x0874b2d545cb271cdbda4e093020c452328b24af12382ed62c4d00f5c26709db';
 
 export function calculateFeesAndVolume(input: AdapterInput): AdapterResult {
-  if (!input || !Array.isArray(input.events)) {
-    throw new AdapterValidationError('INVALID_INPUT', 'Input events must be an array');
-  }
-
   const { events, prices, tokens, registry } = input;
 
   let totalVolumeUSD = 0n;
@@ -16,49 +12,42 @@ export function calculateFeesAndVolume(input: AdapterInput): AdapterResult {
   const protocolFees: Record<string, bigint> = {};
   const poolVolumes: Record<string, bigint> = {};
 
-  // Deduplication map: txHash-logIndex -> event
-  const seenEvents = new Map<string, RawEvent>();
+  // Track processed events per txHash + logIndex for deduplication
+  const seenEvents = new Set<string>();
 
   for (const event of events) {
-    if (!event || typeof event.txHash !== 'string' || typeof event.logIndex !== 'number') {
-      throw new AdapterValidationError('MALFORMED_EVENT', 'Event missing txHash or logIndex');
-    }
-
     if (event.removed) {
       continue;
     }
 
-    const key = `${event.txHash.toLowerCase()}-${event.logIndex}`;
-    if (seenEvents.has(key)) {
-      throw new AdapterValidationError('DUPLICATE_EVENT_CONFLICT', `Duplicate event detected: ${key}`);
-    }
-    seenEvents.set(key, event);
+    const emitter = event.address.toLowerCase();
+    const meta = registry[emitter];
 
-    // Check if topics[0] matches GMX Swap
-    if (!event.topics || event.topics.length === 0 || event.topics[0].toLowerCase() !== SWAP_TOPIC0) {
+    // Unknown emitters are ignored
+    if (!meta) {
       continue;
     }
 
-    // Check registry for emitter address
-    const emitter = event.address ? event.address.toLowerCase() : '';
-    const contractMeta = registry[emitter];
-    if (!contractMeta) {
+    // Only process GMX V1 Vault events
+    if (meta.protocol !== 'gmx' || emitter !== GMX_VAULT) {
       continue;
     }
 
-    const protocol = contractMeta.protocol;
+    const eventKey = `${event.txHash.toLowerCase()}-${event.logIndex}`;
+    if (seenEvents.has(eventKey)) {
+      throw new AdapterValidationError('DUPLICATE_EVENT_CONFLICT', `Duplicate event detected: ${eventKey}`);
+    }
+    seenEvents.add(eventKey);
 
-    // Validate data length: 7 words * 32 bytes = 224 bytes = 448 hex chars + '0x' (450 chars)
-    if (!event.data || typeof event.data !== 'string' || !event.data.startsWith('0x')) {
-      throw new AdapterValidationError('MALFORMED_EVENT', 'Event data must start with 0x');
+    if (!event.topics || event.topics.length === 0 || event.topics[0].toLowerCase() !== SWAP_TOPIC) {
+      continue;
     }
 
-    const hex = event.data.slice(2);
+    const hex = event.data.startsWith('0x') ? event.data.slice(2) : event.data;
     if (hex.length < 448) {
-      throw new AdapterValidationError('MALFORMED_EVENT', 'Event data too short for GMX Swap');
+      throw new AdapterValidationError('MALFORMED_EVENT', `GMX Swap event data too short: ${event.data}`);
     }
 
-    // Extract fields
     const tokenIn = '0x' + hex.slice(88, 128).toLowerCase();
     const tokenOut = '0x' + hex.slice(152, 192).toLowerCase();
 
@@ -70,50 +59,47 @@ export function calculateFeesAndVolume(input: AdapterInput): AdapterResult {
       amountIn = BigInt('0x' + hex.slice(192, 256));
       amountOut = BigInt('0x' + hex.slice(256, 320));
       amountOutAfterFees = BigInt('0x' + hex.slice(320, 384));
-    } catch {
-      throw new AdapterValidationError('MALFORMED_EVENT', 'Failed to parse BigInt from event data');
+    } catch (e) {
+      throw new AdapterValidationError('MALFORMED_EVENT', `Failed to parse GMX Swap amounts: ${(e as Error).message}`);
     }
 
-    // Validate token metadata and prices for tokenIn
-    const metaIn = tokens[tokenIn];
-    if (!metaIn || typeof metaIn.decimals !== 'number') {
-      throw new AdapterValidationError('MISSING_TOKEN_META', `Missing token metadata for tokenIn: ${tokenIn}`, { token: tokenIn });
+    // Validate token metadata
+    const tokenInMeta = tokens[tokenIn];
+    if (!tokenInMeta) {
+      throw new AdapterValidationError('MISSING_TOKEN_META', `Missing metadata for tokenIn: ${tokenIn}`);
     }
 
+    const tokenOutMeta = tokens[tokenOut];
+    if (!tokenOutMeta) {
+      throw new AdapterValidationError('MISSING_TOKEN_META', `Missing metadata for tokenOut: ${tokenOut}`);
+    }
+
+    // Validate prices
     const priceIn = prices[tokenIn];
     if (priceIn === undefined) {
-      throw new AdapterValidationError('MISSING_PRICE', `Missing price for tokenIn: ${tokenIn}`, { token: tokenIn });
-    }
-
-    // Validate token metadata and prices for tokenOut
-    const metaOut = tokens[tokenOut];
-    if (!metaOut || typeof metaOut.decimals !== 'number') {
-      throw new AdapterValidationError('MISSING_TOKEN_META', `Missing token metadata for tokenOut: ${tokenOut}`, { token: tokenOut });
+      throw new AdapterValidationError('MISSING_PRICE', `Missing price for tokenIn: ${tokenIn}`);
     }
 
     const priceOut = prices[tokenOut];
     if (priceOut === undefined) {
-      throw new AdapterValidationError('MISSING_PRICE', `Missing price for tokenOut: ${tokenOut}`, { token: tokenOut });
+      throw new AdapterValidationError('MISSING_PRICE', `Missing price for tokenOut: ${tokenOut}`);
     }
 
-    // Volume USD calculation: amountIn * prices[tokenIn] / 10n ** decimals[tokenIn]
-    const decimalsInBig = BigInt(metaIn.decimals);
-    const volumeUSD = (amountIn * priceIn) / (10n ** decimalsInBig);
+    // Volume calculation: volumeUSD = amountIn * prices[tokenIn] / 10n ** BigInt(tokens[tokenIn].decimals)
+    const decimalsIn = BigInt(tokenInMeta.decimals);
+    const volumeUSD = (amountIn * priceIn) / (10n ** decimalsIn);
 
     // Fee calculation: feeTokenOut = amountOut - amountOutAfterFees
+    // feeUSD = feeTokenOut * prices[tokenOut] / 10n ** BigInt(tokens[tokenOut].decimals)
     const feeTokenOut = amountOut >= amountOutAfterFees ? amountOut - amountOutAfterFees : 0n;
-    const decimalsOutBig = BigInt(metaOut.decimals);
-    const feeUSD = (feeTokenOut * priceOut) / (10n ** decimalsOutBig);
+    const decimalsOut = BigInt(tokenOutMeta.decimals);
+    const feeUSD = (feeTokenOut * priceOut) / (10n ** decimalsOut);
 
-    // Accumulate totals
     totalVolumeUSD += volumeUSD;
     totalFeesUSD += feeUSD;
 
-    // Accumulate protocol fees
-    protocolFees[protocol] = (protocolFees[protocol] || 0n) + feeUSD;
-
-    // Accumulate pool volumes
-    poolVolumes[emitter] = (poolVolumes[emitter] || 0n) + volumeUSD;
+    protocolFees['gmx'] = (protocolFees['gmx'] || 0n) + feeUSD;
+    poolVolumes[GMX_VAULT] = (poolVolumes[GMX_VAULT] || 0n) + volumeUSD;
   }
 
   return {

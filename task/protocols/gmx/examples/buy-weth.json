@@ -1,0 +1,55 @@
+{
+  "description": "GMX V1 (Arbitrum): buy 2 WETH with 6000 USDC.e. tokenIn=USDC.e (6-dec), tokenOut=WETH (18-dec). amountOutAfterFees=1.985 WETH → fee=0.015 WETH=$45. Tests fee in tokenOut (18-dec) not tokenIn.",
+  "protocol": "gmx",
+  "chain": "arbitrum",
+  "input": {
+    "events": [
+      {
+        "txHash": "0x8888888888888888888888888888888888888888888888888888888888888888",
+        "logIndex": 0,
+        "blockNumber": 190000100,
+        "address": "0x489ee077994b6658eafa855c308275ead8097c4a",
+        "topics": [
+          "0x0874b2d545cb271cdbda4e093020c452328b24af12382ed62c4d00f5c26709db"
+        ],
+        "data": "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b000000000000000000000000ff970a61a04b1ca14834a43f5de4533ebddb5cc800000000000000000000000082af49447d8a07e3bd95bd0d56f35241523fbab10000000000000000000000000000000000000000000000000000000165a0bc000000000000000000000000000000000000000000000000001bc16d674ec800000000000000000000000000000000000000000000000000001b8c22fba7268000000000000000000000000000000000000000000000000000000000000000004b",
+        "removed": false
+      }
+    ],
+    "prices": {
+      "0x82af49447d8a07e3bd95bd0d56f35241523fbab1": "bigint:3000000000000000000000",
+      "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8": "bigint:1000000000000000000"
+    },
+    "tokens": {
+      "0x82af49447d8a07e3bd95bd0d56f35241523fbab1": { "decimals": 18 },
+      "0xff970a61a04b1ca14834a43f5de4533ebddb5cc8": { "decimals": 6 }
+    },
+    "registry": {
+      "0x489ee077994b6658eafa855c308275ead8097c4a": {
+        "protocol": "gmx",
+        "kind": "dex-vault"
+      }
+    }
+  },
+  "expected": {
+    "totalVolumeUSD": "bigint:6000000000000000000000",
+    "totalFeesUSD": "bigint:45000000000000000000",
+    "protocolFees": {
+      "gmx": "bigint:45000000000000000000"
+    },
+    "poolVolumes": {
+      "0x489ee077994b6658eafa855c308275ead8097c4a": "bigint:6000000000000000000000"
+    }
+  },
+  "arithmetic": {
+    "data_word1": "tokenIn = 0xff970a... = USDC.e (6 decimals)",
+    "data_word2": "tokenOut = 0x82af49... = WETH (18 decimals)",
+    "data_word3": "amountIn = 6000000000 = 6000 USDC.e",
+    "data_word4": "amountOut = 2000000000000000000 = 2 WETH",
+    "data_word5": "amountOutAfterFees = 1985000000000000000 = 1.985 WETH",
+    "data_word6": "feeBasisPoints = 75 = 0.75%",
+    "volumeUSD": "amountIn: 6000000000 * 1e18 / 1e6 = 6000000000000000000000",
+    "fee_tokenOut": "2000000000000000000 - 1985000000000000000 = 15000000000000000 WETH",
+    "feeUSD": "15000000000000000 * 3000e18 / 1e18 = 45000000000000000000"
+  }
+}

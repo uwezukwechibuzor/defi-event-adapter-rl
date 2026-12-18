@@ -135,32 +135,6 @@ Leg 2 is a continuation if `topics[2]` (recipient of leg 1) equals the pool addr
 
 ---
 
-## Worked arithmetic: basic-swap.json
-
-```
-Pool   : USDC/WETH 0.05% (0x88e6a0…)
-feePips: 500
-
-amount0 = -3_000_000_000  (USDC flows out, int256 negative)
-amount1 = +1_000_000_000_000_000_000  (WETH flows in, int256 positive)
-
-tokenIn = WETH (token1, amount1 > 0)
-amountIn = 1_000_000_000_000_000_000
-
-WETH price = 3_000_000_000_000_000_000_000  (=$3000, 18-dec fixed-point)
-
-volumeUSD = 1e18 * 3000e18 / 1e18 = 3_000_000_000_000_000_000_000
-feeAmount = 1e18 * 500 / 1_000_000 = 500_000_000_000_000
-feeUSD    = 500_000_000_000_000 * 3000e18 / 1e18 = 1_500_000_000_000_000_000
-
-totalVolumeUSD = 3_000_000_000_000_000_000_000
-totalFeesUSD   = 1_500_000_000_000_000_000
-protocolFees   = { "uniswap-v3": 1_500_000_000_000_000_000 }
-poolVolumes    = { "0x88e6a0…": 3_000_000_000_000_000_000_000 }
-```
-
----
-
 ## Starter notes
 
 - The `sqrtPriceX96`, `liquidity`, and `tick` fields are present in the data but are **not needed** for volume/fee calculation. You may decode them for validation purposes, or skip them.

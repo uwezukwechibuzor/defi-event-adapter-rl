@@ -2,7 +2,7 @@
   "model": "gemini-3.5-flash-lite",
   "status": "done",
   "granular": 1,
-  "durationMs": 9929,
-  "runAt": "2026-12-18T20:25:08.091Z",
+  "durationMs": 13867,
+  "runAt": "2026-12-18T20:52:55.021Z",
   "protocol": "uniswap-v3"
 }

@@ -1,0 +1,58 @@
+{
+  "description": "Uniswap V3 USDC/WETH 0.3% pool: sell 2500 USDC, receive ~0.8317 WETH. amount0=+2500e6 (USDC into pool), amount1 negative (WETH out). feePips=3000.",
+  "protocol": "uniswap-v3",
+  "chain": "ethereum",
+  "input": {
+    "events": [
+      {
+        "txHash": "0x5555555555555555555555555555555555555555555555555555555555555555",
+        "logIndex": 0,
+        "blockNumber": 21500400,
+        "address": "0x8ad599c3a0ff1de082011efddc58f1908eb6e6d8",
+        "topics": [
+          "0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e115fbcca67",
+          "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b",
+          "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+        ],
+        "data": "0x000000000000000000000000000000000000000000000000000000009502f900fffffffffffffffffffffffffffffffffffffffffffffffff4755392b1ccd5560000000000000000000000000000000000011590424e08fcd585956d10000000000000000000000000000000000000000000000000000000002386f26fc10000fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffd06a0",
+        "removed": false
+      }
+    ],
+    "prices": {
+      "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": "bigint:3000000000000000000000",
+      "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000"
+    },
+    "tokens": {
+      "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2": { "decimals": 18 },
+      "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": { "decimals": 6 }
+    },
+    "registry": {
+      "0x8ad599c3a0ff1de082011efddc58f1908eb6e6d8": {
+        "protocol": "uniswap-v3",
+        "kind": "dex-pool",
+        "feePips": 3000,
+        "token0": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "token1": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
+      }
+    }
+  },
+  "expected": {
+    "totalVolumeUSD": "bigint:2500000000000000000000",
+    "totalFeesUSD": "bigint:7500000000000000000",
+    "protocolFees": {
+      "uniswap-v3": "bigint:7500000000000000000"
+    },
+    "poolVolumes": {
+      "0x8ad599c3a0ff1de082011efddc58f1908eb6e6d8": "bigint:2500000000000000000000"
+    }
+  },
+  "arithmetic": {
+    "amount0": "+2500000000 (positive = USDC into pool, token0)",
+    "amount1": "-831666666666666666 (negative = WETH out of pool, token1)",
+    "tokenIn": "USDC (token0, amount0 > 0)",
+    "amountIn": "2500000000",
+    "volumeUSD": "2500000000 * 1e18 / 1e6 = 2500000000000000000000",
+    "feeAmount": "2500000000 * 3000 / 1000000 = 7500000 USDC",
+    "feeUSD": "7500000 * 1e18 / 1e6 = 7500000000000000000"
+  }
+}

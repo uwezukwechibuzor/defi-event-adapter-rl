@@ -1,0 +1,59 @@
+{
+  "description": "Curve 3pool: sell 5000 USDT (index=2, 6 decimals) for ~4994 DAI (index=0). Tests that sold_id=2 maps to USDT correctly, not to index 0 (DAI) or 1 (USDC).",
+  "protocol": "curve",
+  "chain": "ethereum",
+  "input": {
+    "events": [
+      {
+        "txHash": "0x7777777777777777777777777777777777777777777777777777777777777777",
+        "logIndex": 0,
+        "blockNumber": 21500600,
+        "address": "0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7",
+        "topics": [
+          "0x8b3e96f2b889fa771c53c981b40daf005f63f637f1869f707052d15a3dd97140",
+          "0x000000000000000000000000d3cda913deb6f4967b2ef3aa68f5a843afedc06b"
+        ],
+        "data": "0x0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000012a05f200000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010eb9ac1ca76cc80000",
+        "removed": false
+      }
+    ],
+    "prices": {
+      "0x6b175474e89094c44da98b954eedeac495271d0f": "bigint:1000000000000000000",
+      "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "bigint:1000000000000000000",
+      "0xdac17f958d2ee523a2206206994597c13d831ec7": "bigint:1000000000000000000"
+    },
+    "tokens": {
+      "0x6b175474e89094c44da98b954eedeac495271d0f": { "decimals": 18 },
+      "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": { "decimals": 6 },
+      "0xdac17f958d2ee523a2206206994597c13d831ec7": { "decimals": 6 }
+    },
+    "registry": {
+      "0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7": {
+        "protocol": "curve",
+        "kind": "dex-pool",
+        "coins": [
+          "0x6b175474e89094c44da98b954eedeac495271d0f",
+          "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "0xdac17f958d2ee523a2206206994597c13d831ec7"
+        ]
+      }
+    }
+  },
+  "expected": {
+    "totalVolumeUSD": "bigint:5000000000000000000000",
+    "totalFeesUSD": "bigint:2000000000000000000",
+    "protocolFees": {
+      "curve": "bigint:2000000000000000000"
+    },
+    "poolVolumes": {
+      "0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7": "bigint:5000000000000000000000"
+    }
+  },
+  "arithmetic": {
+    "sold_id": "2 → coins[2] = USDT (0xdac17f..., 6 decimals)",
+    "tokens_sold": "5000000000 (5000 USDT, 6 decimals)",
+    "volumeUSD": "5000000000 * 1e18 / 1e6 = 5000000000000000000000",
+    "feeAmount": "5000000000 * 4 / 10000 = 2000000 USDT",
+    "feeUSD": "2000000 * 1e18 / 1e6 = 2000000000000000000"
+  }
+}

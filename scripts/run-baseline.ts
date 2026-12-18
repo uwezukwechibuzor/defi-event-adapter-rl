@@ -4,8 +4,9 @@
  * Usage:
  *   npm run baseline -- --model <model-id> [--api-key <key>]
  *
- * API key is read from ANTHROPIC_API_KEY / OPENAI_API_KEY / GOOGLE_API_KEY
- * in the environment (never committed).
+ * API key is read from ANTHROPIC_API_KEY / OPENAI_API_KEY / GOOGLE_API_KEY /
+ * GROQ_API_KEY / OPENROUTER_API_KEY / MISTRAL_API_KEY in the environment
+ * (never committed).
  *
  * On success writes:
  *   baselines/<model-id>/response.ts   — model's adapter implementation
@@ -60,10 +61,23 @@ function resolveApiKey(model: string, explicit?: string): string | undefined {
   if (model.startsWith('gpt') || model.startsWith('o1') || model.startsWith('o3')) {
     return process.env['OPENAI_API_KEY'];
   }
-  if (model.startsWith('gemini')) {
+  if (model.startsWith('gemini') || model.startsWith('nano-banana')) {
     return process.env['GOOGLE_API_KEY'] ?? process.env['GEMINI_API_KEY'];
   }
-  return process.env['ANTHROPIC_API_KEY'] ?? process.env['OPENAI_API_KEY'] ?? process.env['GOOGLE_API_KEY'];
+  if (model.startsWith('mistral') || model.startsWith('open-mistral') ||
+      model.startsWith('open-mixtral') || model.startsWith('codestral')) {
+    return process.env['MISTRAL_API_KEY'];
+  }
+  if (model.includes('/')) return process.env['OPENROUTER_API_KEY'];
+  // Groq: llama, mixtral, gemma, qwen, deepseek, moonshotai, etc.
+  if (model.startsWith('llama') || model.startsWith('mixtral') || model.startsWith('gemma') ||
+      model.startsWith('qwen') || model.startsWith('deepseek') || model.startsWith('whisper') ||
+      model.startsWith('compound') || model.startsWith('moonshotai') || model.startsWith('allam')) {
+    return process.env['GROQ_API_KEY'];
+  }
+  return process.env['ANTHROPIC_API_KEY'] ?? process.env['OPENAI_API_KEY'] ??
+         process.env['GOOGLE_API_KEY'] ?? process.env['GROQ_API_KEY'] ??
+         process.env['OPENROUTER_API_KEY'] ?? process.env['MISTRAL_API_KEY'];
 }
 
 // ── Write pending placeholder ─────────────────────────────────────────────────
@@ -194,7 +208,7 @@ async function callGemini(model: string, apiKey: string, prompt: string): Promis
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
   const body = {
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    generationConfig: { maxOutputTokens: 8192 },
+    generationConfig: { maxOutputTokens: 65536 },
   };
 
   const res = await fetch(url, {
@@ -219,12 +233,81 @@ async function callGemini(model: string, apiKey: string, prompt: string): Promis
   return { responseTs, rawResponse: data };
 }
 
+// Shared helper for OpenAI-compatible APIs (Groq, OpenRouter, Mistral)
+async function callOpenAICompat(
+  url: string,
+  apiKey: string,
+  model: string,
+  prompt: string,
+  extraHeaders: Record<string, string> = {},
+  maxTokens = 16384,
+): Promise<ApiResponse> {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${apiKey}`,
+      'content-type': 'application/json',
+      ...extraHeaders,
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: maxTokens,
+      messages: [{ role: 'user', content: prompt }],
+    }),
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`API error ${res.status} (${url}): ${text.slice(0, 500)}`);
+  }
+
+  const data = (await res.json()) as { choices: Array<{ message: { content: string } }> };
+  const rawText = data.choices[0]?.message.content ?? '';
+  const tsMatch = /```typescript\n([\s\S]*?)```/.exec(rawText) ??
+                  /```ts\n([\s\S]*?)```/.exec(rawText);
+  return { responseTs: tsMatch ? tsMatch[1]! : rawText, rawResponse: data };
+}
+
+async function callGroq(model: string, apiKey: string, prompt: string): Promise<ApiResponse> {
+  return callOpenAICompat(
+    'https://api.groq.com/openai/v1/chat/completions',
+    apiKey, model, prompt, {}, 16384,
+  );
+}
+
+async function callOpenRouter(model: string, apiKey: string, prompt: string): Promise<ApiResponse> {
+  return callOpenAICompat(
+    'https://openrouter.ai/api/v1/chat/completions',
+    apiKey, model, prompt,
+    { 'HTTP-Referer': 'https://github.com/uwezukwechibuzor/defi-event-adapter-rl' },
+    16384,
+  );
+}
+
+async function callMistral(model: string, apiKey: string, prompt: string): Promise<ApiResponse> {
+  return callOpenAICompat(
+    'https://api.mistral.ai/v1/chat/completions',
+    apiKey, model, prompt, {}, 16384,
+  );
+}
+
 async function callModel(model: string, apiKey: string, prompt: string): Promise<ApiResponse> {
   if (model.startsWith('claude')) return callAnthropic(model, apiKey, prompt);
   if (model.startsWith('gpt') || model.startsWith('o1') || model.startsWith('o3')) {
     return callOpenAI(model, apiKey, prompt);
   }
-  if (model.startsWith('gemini')) return callGemini(model, apiKey, prompt);
+  if (model.startsWith('gemini') || model.startsWith('nano-banana')) return callGemini(model, apiKey, prompt);
+  if (model.startsWith('mistral') || model.startsWith('open-mistral') ||
+      model.startsWith('open-mixtral') || model.startsWith('codestral')) {
+    return callMistral(model, apiKey, prompt);
+  }
+  if (model.includes('/')) return callOpenRouter(model, apiKey, prompt);
+  // Groq models (llama, mixtral, gemma, qwen, deepseek, etc.)
+  if (model.startsWith('llama') || model.startsWith('mixtral') || model.startsWith('gemma') ||
+      model.startsWith('qwen') || model.startsWith('deepseek') || model.startsWith('whisper') ||
+      model.startsWith('compound') || model.startsWith('moonshotai') || model.startsWith('allam')) {
+    return callGroq(model, apiKey, prompt);
+  }
   throw new Error(`Unsupported model family: ${model}. Add a provider handler in scripts/run-baseline.ts`);
 }
 

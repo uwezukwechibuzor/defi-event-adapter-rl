@@ -17,11 +17,6 @@
     },
     "skipLibCheck": true
   },
-  "include": ["src", "tests", "scripts", "data", "baselines"],
-  "exclude": [
-    "baselines/claude-*/",
-    "baselines/gpt-*/",
-    "baselines/gemini-*/",
-    "baselines/protocols/"
-  ]
+  "include": ["src", "tests", "scripts", "data"],
+  "exclude": []
 }

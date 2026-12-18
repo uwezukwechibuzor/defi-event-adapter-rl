@@ -3,6 +3,8 @@
  *
  * Usage:
  *   npm run baseline -- --model <model-id> [--api-key <key>]
+ *   npm run baseline -- --all                 # run all known-working models
+ *   npm run baseline -- --all --concurrency 4 # limit parallel runs
  *
  * API key is read from ANTHROPIC_API_KEY / OPENAI_API_KEY / GOOGLE_API_KEY /
  * GROQ_API_KEY / OPENROUTER_API_KEY / MISTRAL_API_KEY in the environment
@@ -14,6 +16,7 @@
  *   baselines/<model-id>/meta.json     — run metadata
  *
  * If no API key is available, writes placeholder files marked status=pending.
+ * 429 responses are retried up to 3 times with exponential backoff.
  *
  * @see AGENTS.md §7
  */
@@ -27,30 +30,98 @@ const ROOT = path.resolve(__dirname, '..');
 
 // ── Argument parsing ──────────────────────────────────────────────────────────
 
-function parseArgs(): { model: string; protocol?: string; apiKey?: string } {
+// ── Known-working model catalog ───────────────────────────────────────────────
+// Models confirmed to have free-tier access. Add new entries after a successful
+// run so `--all` picks them up automatically.
+export const KNOWN_MODELS: ReadonlyArray<string> = [
+  // Google AI Studio (free tier)
+  'gemini-3.5-flash-lite',
+  'gemini-flash-lite-latest',
+  'gemini-3.1-flash-lite',
+  'gemini-3.1-flash-lite-preview',
+  'gemini-2.0-flash',
+  'gemini-2.0-flash-lite',
+  'gemini-1.5-flash',
+  'gemini-1.5-flash-8b',
+  'gemini-2.5-flash-lite',
+  'gemini-2.5-flash',
+  // Groq (free tier)
+  'openai/gpt-oss-20b',
+  'openai/gpt-oss-120b',
+  'qwen/qwen3.8-27b',
+  // OpenRouter (free tier — :free suffix)
+  'nvidia/nemotron-3-ultra-550b-a55b:free',
+  'nvidia/nemotron-3.5-lightning:free',
+  'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
+  'nvidia/nemotron-3.5-super-vl:free',
+  'liquid/lfm-3-1.7b:free',
+  'recursive/flint-v1.1:free',
+  // Paid (require OPENAI_API_KEY / ANTHROPIC_API_KEY)
+  'gpt-4o-mini',
+  'gpt-4o',
+  'claude-haiku-4-5-20251001',
+  'claude-sonnet-4-5',
+];
+
+// Per-model max_tokens overrides. Models not listed use the provider default.
+const MODEL_MAX_TOKENS: Record<string, number> = {
+  'allam-2-7b': 2048,  // 4096 context window; leave room for prompt
+};
+
+interface ParsedArgs {
+  model?: string | undefined;
+  all?: boolean | undefined;
+  concurrency?: number | undefined;
+  protocol?: string | undefined;
+  apiKey?: string | undefined;
+}
+
+function parseArgs(): ParsedArgs {
   const args = process.argv.slice(2);
-  let model = '';
+  let model: string | undefined;
+  let all = false;
+  let concurrency = 8;
   let protocol: string | undefined;
   let apiKey: string | undefined;
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--model' && args[i + 1]) model = args[++i]!;
+    if (args[i] === '--all') all = true;
+    if (args[i] === '--concurrency' && args[i + 1]) concurrency = Number(args[++i]);
     if (args[i] === '--protocol' && args[i + 1]) protocol = args[++i]!;
     if (args[i] === '--api-key' && args[i + 1]) apiKey = args[++i]!;
   }
 
-  if (!model) {
+  if (!model && !all) {
     process.stderr.write(
-      'Usage: npm run baseline -- --model <model-id> [--protocol <name>] [--api-key <key>]\n' +
+      'Usage:\n' +
+      '  npm run baseline -- --model <model-id> [--protocol <name>] [--api-key <key>]\n' +
+      '  npm run baseline -- --all [--concurrency N]\n' +
+      '\n' +
       '  --protocol  one of: uniswap-v2, uniswap-v3, aave-v3, curve, gmx\n' +
-      '              omit for the main task (default)\n',
+      '              omit for the main task (default)\n' +
+      '  --all       run all models in KNOWN_MODELS catalog concurrently\n',
     );
     process.exit(1);
   }
-  if (apiKey !== undefined && protocol !== undefined) return { model, protocol, apiKey };
-  if (apiKey !== undefined) return { model, apiKey };
-  if (protocol !== undefined) return { model, protocol };
-  return { model };
+  return { model, all, concurrency, protocol, apiKey };
+}
+
+// ── Provider helpers ──────────────────────────────────────────────────────────
+
+function isGroqModel(model: string): boolean {
+  return model.startsWith('llama') || model.startsWith('gemma') || model.startsWith('qwen') ||
+    model.startsWith('deepseek') || model.startsWith('whisper') || model.startsWith('compound') ||
+    model.startsWith('moonshotai') || model.startsWith('allam') ||
+    // Groq hosts provider/model slugs that look like OpenRouter format
+    model.startsWith('openai/gpt-oss') || model.startsWith('canopylabs/') ||
+    model.startsWith('meta-llama/llama-prompt');
+}
+
+function isMistralModel(model: string): boolean {
+  return model.startsWith('open-mistral') || model.startsWith('open-mixtral') ||
+    model.startsWith('codestral') || model.startsWith('magistral') ||
+    model.startsWith('ministral') || model.startsWith('mistral-');
 }
 
 // ── Resolve API key from environment ─────────────────────────────────────────
@@ -64,17 +135,11 @@ function resolveApiKey(model: string, explicit?: string): string | undefined {
   if (model.startsWith('gemini') || model.startsWith('nano-banana')) {
     return process.env['GOOGLE_API_KEY'] ?? process.env['GEMINI_API_KEY'];
   }
-  if (model.startsWith('mistral') || model.startsWith('open-mistral') ||
-      model.startsWith('open-mixtral') || model.startsWith('codestral')) {
-    return process.env['MISTRAL_API_KEY'];
-  }
+  // Groq BEFORE '/' — Groq uses provider/model slugs too (e.g. openai/gpt-oss-120b)
+  if (isGroqModel(model)) return process.env['GROQ_API_KEY'];
+  // '/' BEFORE Mistral prefix — mistralai/... on OpenRouter must not go to Mistral API
   if (model.includes('/')) return process.env['OPENROUTER_API_KEY'];
-  // Groq: llama, mixtral, gemma, qwen, deepseek, moonshotai, etc.
-  if (model.startsWith('llama') || model.startsWith('mixtral') || model.startsWith('gemma') ||
-      model.startsWith('qwen') || model.startsWith('deepseek') || model.startsWith('whisper') ||
-      model.startsWith('compound') || model.startsWith('moonshotai') || model.startsWith('allam')) {
-    return process.env['GROQ_API_KEY'];
-  }
+  if (isMistralModel(model)) return process.env['MISTRAL_API_KEY'];
   return process.env['ANTHROPIC_API_KEY'] ?? process.env['OPENAI_API_KEY'] ??
          process.env['GOOGLE_API_KEY'] ?? process.env['GROQ_API_KEY'] ??
          process.env['OPENROUTER_API_KEY'] ?? process.env['MISTRAL_API_KEY'];
@@ -233,7 +298,8 @@ async function callGemini(model: string, apiKey: string, prompt: string): Promis
   return { responseTs, rawResponse: data };
 }
 
-// Shared helper for OpenAI-compatible APIs (Groq, OpenRouter, Mistral)
+// Shared helper for OpenAI-compatible APIs (Groq, OpenRouter, Mistral).
+// Retries up to 3 times on 429 with exponential backoff + Retry-After support.
 async function callOpenAICompat(
   url: string,
   apiKey: string,
@@ -242,30 +308,48 @@ async function callOpenAICompat(
   extraHeaders: Record<string, string> = {},
   maxTokens = 16384,
 ): Promise<ApiResponse> {
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${apiKey}`,
-      'content-type': 'application/json',
-      ...extraHeaders,
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: maxTokens,
-      messages: [{ role: 'user', content: prompt }],
-    }),
-  });
+  const MAX_RETRIES = 3;
+  const resolvedMax = MODEL_MAX_TOKENS[model] ?? maxTokens;
 
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`API error ${res.status} (${url}): ${text.slice(0, 500)}`);
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        'content-type': 'application/json',
+        ...extraHeaders,
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: resolvedMax,
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    });
+
+    if (res.status === 429 && attempt < MAX_RETRIES) {
+      const retryAfter = Number(res.headers.get('retry-after') ?? 0);
+      const delay = retryAfter > 0 ? retryAfter * 1000 : Math.pow(2, attempt) * 3000;
+      process.stderr.write(
+        `[baseline] 429 rate limit for ${model}, retrying in ${delay / 1000}s ` +
+        `(attempt ${attempt + 1}/${MAX_RETRIES})...\n`,
+      );
+      await new Promise<void>((r) => setTimeout(r, delay));
+      continue;
+    }
+
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(`API error ${res.status} (${url}): ${text.slice(0, 500)}`);
+    }
+
+    const data = (await res.json()) as { choices: Array<{ message: { content: string } }> };
+    const rawText = data.choices[0]?.message.content ?? '';
+    const tsMatch = /```typescript\n([\s\S]*?)```/.exec(rawText) ??
+                    /```ts\n([\s\S]*?)```/.exec(rawText);
+    return { responseTs: tsMatch ? tsMatch[1]! : rawText, rawResponse: data };
   }
 
-  const data = (await res.json()) as { choices: Array<{ message: { content: string } }> };
-  const rawText = data.choices[0]?.message.content ?? '';
-  const tsMatch = /```typescript\n([\s\S]*?)```/.exec(rawText) ??
-                  /```ts\n([\s\S]*?)```/.exec(rawText);
-  return { responseTs: tsMatch ? tsMatch[1]! : rawText, rawResponse: data };
+  throw new Error(`API error 429: max retries exceeded for ${model}`);
 }
 
 async function callGroq(model: string, apiKey: string, prompt: string): Promise<ApiResponse> {
@@ -297,17 +381,11 @@ async function callModel(model: string, apiKey: string, prompt: string): Promise
     return callOpenAI(model, apiKey, prompt);
   }
   if (model.startsWith('gemini') || model.startsWith('nano-banana')) return callGemini(model, apiKey, prompt);
-  if (model.startsWith('mistral') || model.startsWith('open-mistral') ||
-      model.startsWith('open-mixtral') || model.startsWith('codestral')) {
-    return callMistral(model, apiKey, prompt);
-  }
+  // Groq BEFORE '/' — some Groq models use provider/model slug format
+  if (isGroqModel(model)) return callGroq(model, apiKey, prompt);
+  // '/' BEFORE Mistral — mistralai/... belongs on OpenRouter, not Mistral API
   if (model.includes('/')) return callOpenRouter(model, apiKey, prompt);
-  // Groq models (llama, mixtral, gemma, qwen, deepseek, etc.)
-  if (model.startsWith('llama') || model.startsWith('mixtral') || model.startsWith('gemma') ||
-      model.startsWith('qwen') || model.startsWith('deepseek') || model.startsWith('whisper') ||
-      model.startsWith('compound') || model.startsWith('moonshotai') || model.startsWith('allam')) {
-    return callGroq(model, apiKey, prompt);
-  }
+  if (isMistralModel(model)) return callMistral(model, apiKey, prompt);
   throw new Error(`Unsupported model family: ${model}. Add a provider handler in scripts/run-baseline.ts`);
 }
 
@@ -356,13 +434,28 @@ function gradeProtocol(protocol: string, adapterDir: string, rewardPath: string)
   return reward.granular;
 }
 
-// ── Main ─────────────────────────────────────────────────────────────────────
+// ── Concurrency limiter ───────────────────────────────────────────────────────
 
-async function main(): Promise<void> {
-  const { model, protocol, apiKey: explicitKey } = parseArgs();
-  const apiKey = resolveApiKey(model, explicitKey);
+function pLimit(concurrency: number): <T>(fn: () => Promise<T>) => Promise<T> {
+  let active = 0;
+  const queue: Array<() => void> = [];
+  const run = <T>(fn: () => Promise<T>): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      const start = () => {
+        active++;
+        fn().then(resolve, reject).finally(() => {
+          active--;
+          if (queue.length > 0) queue.shift()!();
+        });
+      };
+      if (active < concurrency) start(); else queue.push(start);
+    });
+  return run;
+}
 
-  // Output dir differs for protocol runs
+// ── Single model run ──────────────────────────────────────────────────────────
+
+async function runModel(model: string, protocol: string | undefined, apiKey: string | undefined): Promise<void> {
   const outDir = protocol
     ? path.join(ROOT, 'baselines', 'protocols', protocol, model)
     : path.join(ROOT, 'baselines', model);
@@ -376,7 +469,6 @@ async function main(): Promise<void> {
   const label = protocol ? `${model} / protocol:${protocol}` : model;
   process.stdout.write(`[baseline] Running ${label}...\n`);
 
-  // Build prompt: protocol task or main task
   let fullPrompt: string;
   if (protocol) {
     const evalPrompt = loadEvalPrompt();
@@ -407,7 +499,6 @@ async function main(): Promise<void> {
 
   const durationMs = Date.now() - start;
 
-  // Write response.ts (full model output) and adapter.ts (extracted code for grader)
   const responsePath = path.join(outDir, 'response.ts');
   writeFileSync(responsePath, response.responseTs, 'utf8');
   process.stdout.write(`[baseline] Wrote ${responsePath}\n`);
@@ -415,22 +506,15 @@ async function main(): Promise<void> {
   const adapterPath = path.join(outDir, 'adapter.ts');
   writeFileSync(adapterPath, response.responseTs, 'utf8');
 
-  // Copy starter files so the model's relative imports resolve.
-  // Use types-shim.ts (not types.ts) as the runtime types.ts — interfaces
-  // don't produce runtime exports, so models that write
-  //   import { AdapterInput } from './types'  (not import type)
-  // would otherwise throw at runtime.
   const shimSrc = path.join(ROOT, 'task', 'starter', 'types-shim.ts');
   const typesSrc = path.join(ROOT, 'task', 'starter', 'types.ts');
   const typesDst = path.join(outDir, 'types.ts');
-  // Always overwrite — shim may have been added after a prior run wrote the real types.ts
   cpSync(existsSync(shimSrc) ? shimSrc : typesSrc, typesDst);
 
   const errorsSrc = path.join(ROOT, 'task', 'starter', 'errors.ts');
   const errorsDst = path.join(outDir, 'errors.ts');
   if (existsSync(errorsSrc) && !existsSync(errorsDst)) cpSync(errorsSrc, errorsDst);
 
-  // Grade
   let granular: number;
   const rewardPath = path.join(outDir, 'reward.json');
   if (protocol) {
@@ -439,18 +523,34 @@ async function main(): Promise<void> {
     granular = gradeSubmission(outDir, rewardPath);
   }
 
-  // Write meta
   const meta: Record<string, unknown> = {
-    model,
-    status: 'done',
-    granular,
-    durationMs,
-    runAt: new Date().toISOString(),
+    model, status: 'done', granular, durationMs, runAt: new Date().toISOString(),
   };
   if (protocol) meta['protocol'] = protocol;
   writeFileSync(path.join(outDir, 'meta.json'), JSON.stringify(meta, null, 2) + '\n', 'utf8');
 
-  process.stdout.write(`[baseline] ${model} → granular=${granular}\n`);
+  process.stdout.write(`[baseline] ${label} → granular=${granular}\n`);
+}
+
+// ── Main ─────────────────────────────────────────────────────────────────────
+
+async function main(): Promise<void> {
+  const { model, all, concurrency = 8, protocol, apiKey: explicitKey } = parseArgs();
+
+  // --all mode: run every model in the catalog concurrently
+  if (all) {
+    const limit = pLimit(concurrency);
+    process.stdout.write(`[baseline] Running all ${KNOWN_MODELS.length} known models (concurrency=${concurrency})...\n`);
+    await Promise.all(
+      KNOWN_MODELS.map((m) =>
+        limit(() => runModel(m, protocol, resolveApiKey(m, explicitKey))),
+      ),
+    );
+    process.stdout.write('[baseline] All done.\n');
+    return;
+  }
+
+  await runModel(model!, protocol, resolveApiKey(model!, explicitKey));
 }
 
 main().catch((err) => {

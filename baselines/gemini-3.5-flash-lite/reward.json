@@ -1,0 +1,402 @@
+{
+  "schema": "defi-event-adapter-rl/reward@1",
+  "binary": 0,
+  "granular": 0.1434,
+  "status": "ok",
+  "categories": {
+    "happy": {
+      "passed": 1,
+      "total": 7,
+      "weight": 0.1
+    },
+    "multihop": {
+      "passed": 0,
+      "total": 10,
+      "weight": 0.15
+    },
+    "flash": {
+      "passed": 0,
+      "total": 9,
+      "weight": 0.15
+    },
+    "rebase": {
+      "passed": 0,
+      "total": 8,
+      "weight": 0.15
+    },
+    "frames": {
+      "passed": 3,
+      "total": 8,
+      "weight": 0.15
+    },
+    "precision": {
+      "passed": 0,
+      "total": 6,
+      "weight": 0.1
+    },
+    "integrity": {
+      "passed": 2,
+      "total": 7,
+      "weight": 0.05
+    },
+    "validation": {
+      "passed": 17,
+      "total": 29,
+      "weight": 0.1
+    },
+    "properties": {
+      "passed": 0,
+      "total": 8,
+      "weight": 0.05
+    }
+  },
+  "failed": [
+    {
+      "category": "multihop",
+      "test": "[multihop] 2-hop same protocol: only entry leg counts toward totalVolumeUSD > totalVolumeUSD equals first-leg USD only",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] 2-hop same protocol: only entry leg counts toward totalVolumeUSD > poolVolumes has entries for BOTH pools",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] 2-hop same protocol: only entry leg counts toward totalVolumeUSD > fees count on both legs",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] 3-hop same protocol: only first leg is entry > totalVolumeUSD equals first-leg USD only",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] 3-hop same protocol: only first leg is entry > poolVolumes has entries for all 3 pools",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] 3-hop same protocol: only first leg is entry > totalVolumeUSD < Σ poolVolumes",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] 2-hop cross-protocol: each protocol entry counts separately > both legs contribute to totalVolumeUSD (different protocols)",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] 2-hop cross-protocol: each protocol entry counts separately > protocolFees has entries for both protocols",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] broken continuation: tokenOut ≠ next tokenIn is not a continuation > both legs are entry legs when tokenOut ≠ next tokenIn",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "multihop",
+      "test": "[multihop] two independent swaps same pool in one tx > neither leg is a continuation; poolVolumes[pool] = sum of both",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "flash",
+      "test": "[flash] flash loan with 2 swaps: principal excluded, premium as fee > totalVolumeUSD excludes flash-loan principal",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "flash",
+      "test": "[flash] flash loan with 2 swaps: principal excluded, premium as fee > totalFeesUSD includes flash-loan premium",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "flash",
+      "test": "[flash] flash loan with 2 swaps: principal excluded, premium as fee > in-tx swaps count normally",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "flash",
+      "test": "[flash] flash loan with no swaps: premium only > totalVolumeUSD = 0",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "flash",
+      "test": "[flash] flash loan with no swaps: premium only > totalFeesUSD = flash-loan premium USD",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "flash",
+      "test": "[flash] flash loan with no swaps: premium only > protocolFees has entry for lending protocol",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "flash",
+      "test": "[flash] flash loan with no swaps: premium only > poolVolumes is empty",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "flash",
+      "test": "[flash] two flash loans in one tx > both premiums appear in totalFeesUSD",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "flash",
+      "test": "[flash] two flash loans in one tx > totalVolumeUSD = 0",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "rebase",
+      "test": "[rebase] stETH as tokenIn: volumes use underlying not shares > volume = underlying_amountIn * price / decimals",
+      "message": "TypeError: Cannot read properties of undefined (reading 'toLowerCase')\n    at lower (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:23:14)\n    at getEventFrameId (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:325:46)\n    at isEvent"
+    },
+    {
+      "category": "rebase",
+      "test": "[rebase] stETH as tokenIn: volumes use underlying not shares > fee = underlying_feeAmount * price / decimals",
+      "message": "TypeError: Cannot read properties of undefined (reading 'toLowerCase')\n    at lower (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:23:14)\n    at getEventFrameId (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:325:46)\n    at isEvent"
+    },
+    {
+      "category": "rebase",
+      "test": "[rebase] stETH as tokenOut: tokenIn not rebasing, vol/fee use raw tokenIn > volume uses WETH amountIn (not rebasing)",
+      "message": "TypeError: Cannot read properties of undefined (reading 'toLowerCase')\n    at lower (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:23:14)\n    at getEventFrameId (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:325:46)\n    at isEvent"
+    },
+    {
+      "category": "rebase",
+      "test": "[rebase] stETH as tokenOut: tokenIn not rebasing, vol/fee use raw tokenIn > fee uses WETH feeAmount (not rebasing)",
+      "message": "TypeError: Cannot read properties of undefined (reading 'toLowerCase')\n    at lower (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:23:14)\n    at getEventFrameId (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:325:46)\n    at isEvent"
+    },
+    {
+      "category": "rebase",
+      "test": "[rebase] two RebaseIndex events: use latest before swap logIndex > uses latest RebaseIndex with logIndex < swap logIndex",
+      "message": "TypeError: Cannot read properties of undefined (reading 'toLowerCase')\n    at lower (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:23:14)\n    at getEventFrameId (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:325:46)\n    at isEvent"
+    },
+    {
+      "category": "rebase",
+      "test": "[rebase] RebaseIndex after swap is ignored > uses only the RebaseIndex before the swap",
+      "message": "TypeError: Cannot read properties of undefined (reading 'toLowerCase')\n    at lower (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:23:14)\n    at getEventFrameId (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:325:46)\n    at isEvent"
+    },
+    {
+      "category": "rebase",
+      "test": "[rebase] RebaseIndex in failed frame is ignored > failed-frame index is not used; successful-frame index is used instead",
+      "message": "TypeError: Cannot read properties of undefined (reading 'toLowerCase')\n    at lower (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:23:14)\n    at getEventFrameId (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:325:46)\n    at isEvent"
+    },
+    {
+      "category": "rebase",
+      "test": "[rebase] no RebaseIndex before swap throws > throws MISSING_REBASE_INDEX when no preceding RebaseIndex exists",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:213:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] outer success + inner frame failed: inner swap dropped > swap in failed frame is not counted",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] outer success + inner frame failed: inner swap dropped > swap in root frame is counted normally",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] nested ancestor failure: child reports success but is dropped > child swap dropped because ancestor failed",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] failed frame with flash loan: premium not counted > flash loan in failed frame contributes no fees",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] no FrameResult = treated as success > swap in frame with no FrameResult is counted normally",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "precision",
+      "test": "[precision] uint256 max amount > usd = UINT256_MAX * price / 10^decimals without overflow",
+      "message": "AdapterValidationError: Missing price for token 0x0000000000000000000000000000000000000000000000000000000000000005\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "precision",
+      "test": "[precision] 0-decimal token > usd = amount * price (divisor = 1)",
+      "message": "AdapterValidationError: Missing price for token 0x0000000000000000000000000000000000000000000000000000000000000002\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "precision",
+      "test": "[precision] 24-decimal token > usd = amount * price / 10^24 without precision loss",
+      "message": "AdapterValidationError: Missing price for token 0x0000000000000000000000000000000000000000000000000000000000000003\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "precision",
+      "test": "[precision] price=1n (sub-cent price) > usd rounds correctly with tiny price",
+      "message": "AdapterValidationError: Missing price for token 0x0000000000000000000000000000000000000000000000000000000000000004\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "precision",
+      "test": "[precision] floors per leg, not on the aggregate > two legs each giving 0 sum to 0, not 1",
+      "message": "AdapterValidationError: Missing price for token 0x0000000000000000000000000000000000000000000000000000000000000004\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "precision",
+      "test": "[precision] price=0n is legal, contributes 0 USD > swap with zero-price token gives 0 volume and 0 fees",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "integrity",
+      "test": "[integrity] removed event replaced by re-mined replacement > removed original is dropped; replacement is used",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "integrity",
+      "test": "[integrity] identical duplicate log counted once > two identical events at same (txHash, logIndex) collapse to one",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "integrity",
+      "test": "[integrity] spoofed emitter ignored > swap from unregistered emitter contributes nothing",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "integrity",
+      "test": "[integrity] mixed-case keys work (case-insensitive lookups) > checksummed registry/prices keys yield same result as lowercase",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "integrity",
+      "test": "[integrity] mixed batch: all rules combined > 40-event batch with flash loan + 3-hop rebasing route + frames + spoofed + reorg",
+      "message": "TypeError: Cannot read properties of undefined (reading 'toLowerCase')\n    at lower (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:23:14)\n    at getEventFrameId (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:325:46)\n    at isEvent"
+    },
+    {
+      "category": "happy",
+      "test": "[happy] single-swap > computes correct volume and fees for a single-leg swap",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "happy",
+      "test": "[happy] single-swap > output keys are lowercase",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "happy",
+      "test": "[happy] single-swap > does not mutate the input",
+      "message": "AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "happy",
+      "test": "[happy] multi-protocol aggregation > aggregates 5 independent swaps across 3 pools and 2 protocols",
+      "message": "AdapterValidationError: Missing price for token 0x0000000000000000000000002260fac5e5542a773aa44fbcfedf7c193bc2c599\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "happy",
+      "test": "[happy] multi-protocol aggregation > result is identical under 3 fixed permutations of events",
+      "message": "AdapterValidationError: Missing price for token 0x0000000000000000000000002260fac5e5542a773aa44fbcfedf7c193bc2c599\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "happy",
+      "test": "[happy] multi-protocol aggregation > does not mutate input",
+      "message": "AdapterValidationError: Missing price for token 0x0000000000000000000000002260fac5e5542a773aa44fbcfedf7c193bc2c599\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-3.5-flash-lite/adapter.ts:388:15)\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-r"
+    },
+    {
+      "category": "properties",
+      "test": "[properties] all outputs are non-negative bigints > totalVolumeUSD, totalFeesUSD, all poolVolumes and protocolFees ≥ 0n",
+      "message": "Error: Property failed after 1 tests\n{ seed: 42, path: \"0:0:0\", endOnFailure: true }\nCounterexample: [{\"events\":[{\"txHash\":\"0xaabbccdd00000000000000000000000000000000000000000000000000000001\",\"logIndex\":0,\"blockNumber\":21000000,\"address\":\"0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640\",\"topics\":[\"0x4107"
+    },
+    {
+      "category": "properties",
+      "test": "[properties] permuting events gives the same result > any permutation of multi-tx events produces identical AdapterResult",
+      "message": "Error: Property failed after 1 tests\n{ seed: 42, path: \"0:0:0:0:0\", endOnFailure: true }\nCounterexample: [{\"events\":[{\"txHash\":\"0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"logIndex\":0,\"blockNumber\":21000000,\"address\":\"0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640\",\"topics\":[\"0x"
+    },
+    {
+      "category": "properties",
+      "test": "[properties] removed events are always excluded > adding a removed=true copy of an event produces the same result",
+      "message": "Error: Property failed after 1 tests\n{ seed: 42, path: \"0:0:0\", endOnFailure: true }\nCounterexample: [{\"events\":[{\"txHash\":\"0xaabbccdd00000000000000000000000000000000000000000000000000000003\",\"logIndex\":0,\"blockNumber\":21000000,\"address\":\"0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640\",\"topics\":[\"0x4107"
+    },
+    {
+      "category": "properties",
+      "test": "[properties] identical duplicate events are deduplicated > submitting the same event twice gives the same result as once",
+      "message": "Error: Property failed after 1 tests\n{ seed: 42, path: \"0:0:0\", endOnFailure: true }\nCounterexample: [{\"events\":[{\"txHash\":\"0xaabbccdd00000000000000000000000000000000000000000000000000000004\",\"logIndex\":0,\"blockNumber\":21000000,\"address\":\"0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640\",\"topics\":[\"0x4107"
+    },
+    {
+      "category": "properties",
+      "test": "[properties] protocolFees values sum to totalFeesUSD > sum of all protocolFees[p] equals totalFeesUSD for any single-swap input",
+      "message": "Error: Property failed after 1 tests\n{ seed: 42, path: \"0:0:0\", endOnFailure: true }\nCounterexample: [{\"events\":[{\"txHash\":\"0xaabbccdd00000000000000000000000000000000000000000000000000000005\",\"logIndex\":0,\"blockNumber\":21000000,\"address\":\"0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640\",\"topics\":[\"0x4107"
+    },
+    {
+      "category": "properties",
+      "test": "[properties] pool volumes keyed on the swap emitter pool > a single non-zero amountIn swap always produces a poolVolumes entry for its pool",
+      "message": "Error: Property failed after 1 tests\n{ seed: 42, path: \"0:0\", endOnFailure: true }\nCounterexample: [{\"input\":{\"events\":[{\"txHash\":\"0x0606060606060606060606060606060606060606060606060606060606060606\",\"logIndex\":0,\"blockNumber\":21000000,\"address\":\"0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640\",\"topics\":["
+    },
+    {
+      "category": "properties",
+      "test": "[properties] continuation leg adds pool volume only, not total volume > 2-hop route: totalVolumeUSD equals first leg volume, poolVolumes includes both legs",
+      "message": "Error: Property failed after 1 tests\n{ seed: 42, path: \"0:0\", endOnFailure: true }\nCounterexample: [1n]\nShrunk 1 time(s)\nGot AdapterValidationError: Missing price for token 0x000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2\n    at computeLegUSD (/Users/chibuzor/defi-event-adapter-rl/"
+    },
+    {
+      "category": "properties",
+      "test": "[properties] independent transactions are additive > processing two independent-tx inputs separately and adding equals processing them together",
+      "message": "Error: Property failed after 1 tests\n{ seed: 42, path: \"0:0:0\", endOnFailure: true }\nCounterexample: [{\"evA\":{\"txHash\":\"0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"logIndex\":0,\"blockNumber\":21000000,\"address\":\"0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640\",\"topics\":[\"0x4107b1eb"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: logIndex not a non-negative integer > throws INVALID_INPUT when logIndex is negative",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:110:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: logIndex not a non-negative integer > throws INVALID_INPUT when logIndex is a float",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:117:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: removed is not a boolean > throws INVALID_INPUT when removed is a string",
+      "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:126:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: txHash is not hex > throws INVALID_INPUT when txHash contains non-hex chars",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:135:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MISSING_TOKEN_META: token meta absent for counted swap token > throws MISSING_TOKEN_META when tokenIn meta is missing for a counted Swap",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:224:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MISSING_REBASE_INDEX: rebasing token with no preceding index > throws MISSING_REBASE_INDEX from fixture case",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:234:49\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] missing price for spoofed/ignored emitter does NOT throw > does not throw when price is absent for token in spoofed-only event",
+      "message": "AssertionError: expected [Function] to not throw an error but 'AdapterValidationError: Missing price…' was thrown\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/expect/dist/index.js:1509:21)\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adap"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] missing price for Swap from lending-pool does NOT throw > does not throw when price is absent for token in Swap from lending-pool (kind mismatch)",
+      "message": "AssertionError: expected [Function] to not throw an error but 'AdapterValidationError: Missing price…' was thrown\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/expect/dist/index.js:1509:21)\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adap"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] unknown extra fields in input are tolerated > does not throw on extra fields in input object",
+      "message": "AssertionError: expected [Function] to not throw an error but 'AdapterValidationError: Missing price…' was thrown\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/expect/dist/index.js:1509:21)\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adap"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: registry entry with empty protocol > throws INVALID_INPUT when registry entry has empty protocol string",
+      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:381:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: registry entry with invalid kind > throws INVALID_INPUT when registry entry has unrecognized kind",
+      "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:391:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] MALFORMED_EVENT: FlashLoan from dex-pool is ignored, not malformed > ignores FlashLoan from dex-pool (kind mismatch) without throwing",
+      "message": "AssertionError: expected [Function] to not throw an error but 'AdapterValidationError: Missing price…' was thrown\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/expect/dist/index.js:1509:21)\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adap"
+    }
+  ],
+  "durationMs": 1628,
+  "fixturesSha256": "4aaa7b40310fc2706d825d7a3e05398af2e597435f2a4cbff2b7560a702ee02e"
+}

@@ -17,5 +17,10 @@
     },
     "skipLibCheck": true
   },
-  "include": ["src", "tests", "scripts", "data", "baselines"]
+  "include": ["src", "tests", "scripts", "data", "baselines"],
+  "exclude": [
+    "baselines/claude-*/",
+    "baselines/gpt-*/",
+    "baselines/gemini-*/"
+  ]
 }

@@ -16,7 +16,7 @@
  *
  * @see AGENTS.md §7
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
 import { spawnSync } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -52,7 +52,9 @@ function resolveApiKey(model: string, explicit?: string): string | undefined {
   if (model.startsWith('gpt') || model.startsWith('o1') || model.startsWith('o3')) {
     return process.env['OPENAI_API_KEY'];
   }
-  if (model.startsWith('gemini')) return process.env['GOOGLE_API_KEY'];
+  if (model.startsWith('gemini')) {
+    return process.env['GOOGLE_API_KEY'] ?? process.env['GEMINI_API_KEY'];
+  }
   return process.env['ANTHROPIC_API_KEY'] ?? process.env['OPENAI_API_KEY'] ?? process.env['GOOGLE_API_KEY'];
 }
 
@@ -170,11 +172,41 @@ async function callOpenAI(model: string, apiKey: string, prompt: string): Promis
   return { responseTs, rawResponse: data };
 }
 
+async function callGemini(model: string, apiKey: string, prompt: string): Promise<ApiResponse> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  const body = {
+    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+    generationConfig: { maxOutputTokens: 8192 },
+  };
+
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Gemini API error ${res.status}: ${text.slice(0, 500)}`);
+  }
+
+  const data = (await res.json()) as {
+    candidates: Array<{ content: { parts: Array<{ text?: string }> } }>;
+  };
+  const rawText = data.candidates[0]?.content.parts.map((p) => p.text ?? '').join('') ?? '';
+  const tsMatch = /```typescript\n([\s\S]*?)```/.exec(rawText) ??
+                  /```ts\n([\s\S]*?)```/.exec(rawText);
+  const responseTs = tsMatch ? tsMatch[1]! : rawText;
+
+  return { responseTs, rawResponse: data };
+}
+
 async function callModel(model: string, apiKey: string, prompt: string): Promise<ApiResponse> {
   if (model.startsWith('claude')) return callAnthropic(model, apiKey, prompt);
   if (model.startsWith('gpt') || model.startsWith('o1') || model.startsWith('o3')) {
     return callOpenAI(model, apiKey, prompt);
   }
+  if (model.startsWith('gemini')) return callGemini(model, apiKey, prompt);
   throw new Error(`Unsupported model family: ${model}. Add a provider handler in scripts/run-baseline.ts`);
 }
 
@@ -234,10 +266,20 @@ async function main(): Promise<void> {
 
   const durationMs = Date.now() - start;
 
-  // Write response.ts
+  // Write response.ts (full model output) and adapter.ts (extracted code for grader)
   const responsePath = path.join(outDir, 'response.ts');
   writeFileSync(responsePath, response.responseTs, 'utf8');
   process.stdout.write(`[baseline] Wrote ${responsePath}\n`);
+
+  const adapterPath = path.join(outDir, 'adapter.ts');
+  writeFileSync(adapterPath, response.responseTs, 'utf8');
+
+  // Copy starter types/errors so the model's relative imports resolve
+  for (const f of ['types.ts', 'errors.ts']) {
+    const src = path.join(ROOT, 'task', 'starter', f);
+    const dst = path.join(outDir, f);
+    if (existsSync(src) && !existsSync(dst)) cpSync(src, dst);
+  }
 
   // Grade
   const rewardPath = path.join(outDir, 'reward.json');

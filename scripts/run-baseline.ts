@@ -26,21 +26,29 @@ const ROOT = path.resolve(__dirname, '..');
 
 // ── Argument parsing ──────────────────────────────────────────────────────────
 
-function parseArgs(): { model: string; apiKey?: string } {
+function parseArgs(): { model: string; protocol?: string; apiKey?: string } {
   const args = process.argv.slice(2);
   let model = '';
+  let protocol: string | undefined;
   let apiKey: string | undefined;
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--model' && args[i + 1]) model = args[++i]!;
+    if (args[i] === '--protocol' && args[i + 1]) protocol = args[++i]!;
     if (args[i] === '--api-key' && args[i + 1]) apiKey = args[++i]!;
   }
 
   if (!model) {
-    process.stderr.write('Usage: npm run baseline -- --model <model-id> [--api-key <key>]\n');
+    process.stderr.write(
+      'Usage: npm run baseline -- --model <model-id> [--protocol <name>] [--api-key <key>]\n' +
+      '  --protocol  one of: uniswap-v2, uniswap-v3, aave-v3, curve, gmx\n' +
+      '              omit for the main task (default)\n',
+    );
     process.exit(1);
   }
+  if (apiKey !== undefined && protocol !== undefined) return { model, protocol, apiKey };
   if (apiKey !== undefined) return { model, apiKey };
+  if (protocol !== undefined) return { model, protocol };
   return { model };
 }
 
@@ -93,6 +101,16 @@ function loadEvalPrompt(): string {
 
 function loadSpec(): string {
   return readFileSync(path.join(ROOT, 'SPEC.md'), 'utf8');
+}
+
+function loadProtocolTask(protocol: string): string {
+  const p = path.join(ROOT, 'task', 'protocols', protocol, 'TASK.md');
+  if (!existsSync(p)) throw new Error(`Protocol task not found: ${p}`);
+  return readFileSync(p, 'utf8');
+}
+
+function loadStarterFile(name: string): string {
+  return readFileSync(path.join(ROOT, 'task', 'starter', name), 'utf8');
 }
 
 function loadTaskMd(): string {
@@ -233,13 +251,38 @@ function gradeSubmission(adapterDir: string, rewardPath: string): number {
   return reward.granular;
 }
 
+function gradeProtocol(protocol: string, adapterDir: string, rewardPath: string): number {
+  const result = spawnSync(
+    process.execPath,
+    [
+      '--import', 'tsx/esm',
+      'scripts/grade-protocol.ts',
+      '--protocol', protocol,
+      '--submission', adapterDir,
+      '--out', rewardPath,
+    ],
+    { cwd: ROOT, encoding: 'utf8', timeout: 60_000 },
+  );
+
+  if (result.status !== 0) {
+    process.stderr.write(`grade-protocol failed:\n${result.stderr ?? ''}\n`);
+    return -1;
+  }
+
+  const reward = JSON.parse(readFileSync(rewardPath, 'utf8')) as { granular: number };
+  return reward.granular;
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 
 async function main(): Promise<void> {
-  const { model, apiKey: explicitKey } = parseArgs();
+  const { model, protocol, apiKey: explicitKey } = parseArgs();
   const apiKey = resolveApiKey(model, explicitKey);
 
-  const outDir = path.join(ROOT, 'baselines', model);
+  // Output dir differs for protocol runs
+  const outDir = protocol
+    ? path.join(ROOT, 'baselines', 'protocols', protocol, model)
+    : path.join(ROOT, 'baselines', model);
   mkdirSync(outDir, { recursive: true });
 
   if (!apiKey) {
@@ -247,12 +290,27 @@ async function main(): Promise<void> {
     return;
   }
 
-  process.stdout.write(`[baseline] Running ${model}...\n`);
+  const label = protocol ? `${model} / protocol:${protocol}` : model;
+  process.stdout.write(`[baseline] Running ${label}...\n`);
 
-  const evalPrompt = loadEvalPrompt();
-  const spec = loadSpec();
-  const task = loadTaskMd();
-  const fullPrompt = `${evalPrompt}\n\n---\n\n## TASK.md\n\n${task}\n\n## SPEC.md\n\n${spec}`;
+  // Build prompt: protocol task or main task
+  let fullPrompt: string;
+  if (protocol) {
+    const evalPrompt = loadEvalPrompt();
+    const taskMd = loadProtocolTask(protocol);
+    const typesTs = loadStarterFile('types.ts');
+    const errorsTs = loadStarterFile('errors.ts');
+    fullPrompt =
+      `${evalPrompt}\n\n---\n\n` +
+      `## TASK.md (protocol: ${protocol})\n\n${taskMd}\n\n` +
+      `## types.ts (shared interface)\n\n\`\`\`typescript\n${typesTs}\`\`\`\n\n` +
+      `## errors.ts (AdapterValidationError)\n\n\`\`\`typescript\n${errorsTs}\`\`\``;
+  } else {
+    const evalPrompt = loadEvalPrompt();
+    const spec = loadSpec();
+    const taskMd = loadTaskMd();
+    fullPrompt = `${evalPrompt}\n\n---\n\n## TASK.md\n\n${taskMd}\n\n## SPEC.md\n\n${spec}`;
+  }
 
   const start = Date.now();
   let response: ApiResponse;
@@ -282,17 +340,23 @@ async function main(): Promise<void> {
   }
 
   // Grade
+  let granular: number;
   const rewardPath = path.join(outDir, 'reward.json');
-  const granular = gradeSubmission(outDir, rewardPath);
+  if (protocol) {
+    granular = gradeProtocol(protocol, outDir, rewardPath);
+  } else {
+    granular = gradeSubmission(outDir, rewardPath);
+  }
 
   // Write meta
-  const meta = {
+  const meta: Record<string, unknown> = {
     model,
     status: 'done',
     granular,
     durationMs,
     runAt: new Date().toISOString(),
   };
+  if (protocol) meta['protocol'] = protocol;
   writeFileSync(path.join(outDir, 'meta.json'), JSON.stringify(meta, null, 2) + '\n', 'utf8');
 
   process.stdout.write(`[baseline] ${model} → granular=${granular}\n`);

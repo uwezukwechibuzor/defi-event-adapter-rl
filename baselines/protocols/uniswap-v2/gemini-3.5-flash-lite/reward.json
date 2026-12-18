@@ -1,0 +1,11 @@
+{
+  "schema": "defi-adapter-rl/protocol@1",
+  "protocol": "uniswap-v2",
+  "model": "gemini-3.5-flash-lite",
+  "binary": 1,
+  "granular": 1,
+  "passed": 2,
+  "total": 2,
+  "failed": [],
+  "durationMs": 2
+}

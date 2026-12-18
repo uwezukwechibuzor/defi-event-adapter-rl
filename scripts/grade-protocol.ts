@@ -12,7 +12,7 @@
  * that every field of AdapterResult matches expected exactly.
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'fs';
-import { pathToFileURL } from 'url';
+import { spawnSync } from 'child_process';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -43,14 +43,12 @@ function parseArgs(): { protocol: string; submissionDir: string; outPath?: strin
   return { protocol, submissionDir: path.resolve(submissionDir) };
 }
 
-// ── Bigint-aware JSON reviver ─────────────────────────────────────────────────
+// ── Bigint-aware JSON handling ────────────────────────────────────────────────
 
 function reviveBigints(_: string, v: unknown): unknown {
   if (typeof v === 'string' && v.startsWith('bigint:')) return BigInt(v.slice(7));
   return v;
 }
-
-// ── Deep equality for AdapterResult ──────────────────────────────────────────
 
 function bigintEqual(a: unknown, b: unknown): boolean {
   if (typeof a === 'bigint' && typeof b === 'bigint') return a === b;
@@ -84,6 +82,34 @@ function diffResult(
   return diffs;
 }
 
+// ── Run one example in a child tsx process ────────────────────────────────────
+
+function runExample(
+  adapterPath: string,
+  examplePath: string,
+): { ok: true; result: Record<string, unknown> } | { ok: false; error: string } {
+  const helperPath = path.join(ROOT, 'scripts', 'run-example.ts');
+  const child = spawnSync(
+    process.execPath,
+    ['--import', 'tsx/esm', helperPath, adapterPath, examplePath],
+    { encoding: 'utf8', timeout: 15_000 },
+  );
+
+  const stdout = (child.stdout ?? '').trim();
+  const firstLine = stdout.split('\n')[0] ?? '';
+  const rest = stdout.split('\n').slice(1).join('\n');
+
+  if (firstLine === 'OK') {
+    try {
+      const result = JSON.parse(rest, reviveBigints) as Record<string, unknown>;
+      return { ok: true, result };
+    } catch (e) {
+      return { ok: false, error: `JSON parse error: ${String(e)}\nraw: ${rest}` };
+    }
+  }
+  return { ok: false, error: rest || child.stderr || `exit ${child.status ?? 'null'}` };
+}
+
 // ── Reward schema ─────────────────────────────────────────────────────────────
 
 interface ProtocolReward {
@@ -100,7 +126,7 @@ interface ProtocolReward {
 
 // ── Main ─────────────────────────────────────────────────────────────────────
 
-async function main(): Promise<void> {
+function main(): void {
   const { protocol, submissionDir, outPath } = parseArgs();
 
   const examplesDir = path.join(ROOT, 'task', 'protocols', protocol, 'examples');
@@ -115,19 +141,6 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  // Dynamically import the submission
-  let calculateFeesAndVolume: (input: unknown) => unknown;
-  try {
-    const mod = await import(pathToFileURL(adapterPath).href);
-    calculateFeesAndVolume = mod.calculateFeesAndVolume;
-    if (typeof calculateFeesAndVolume !== 'function') {
-      throw new Error('calculateFeesAndVolume is not exported as a function');
-    }
-  } catch (err) {
-    process.stderr.write(`Failed to load adapter: ${String(err)}\n`);
-    process.exit(1);
-  }
-
   // Load example files
   const exampleFiles = readdirSync(examplesDir)
     .filter((f) => f.endsWith('.json'))
@@ -138,25 +151,25 @@ async function main(): Promise<void> {
   const start = Date.now();
 
   for (const file of exampleFiles) {
-    const raw = readFileSync(path.join(examplesDir, file), 'utf8');
-    const ex = JSON.parse(raw, reviveBigints) as {
-      input: unknown;
+    const examplePath = path.join(examplesDir, file);
+    const ex = JSON.parse(readFileSync(examplePath, 'utf8'), reviveBigints) as {
       expected: Record<string, unknown>;
     };
 
-    try {
-      const result = calculateFeesAndVolume(ex.input) as Record<string, unknown>;
-      const diffs = diffResult(result, ex.expected);
-      if (diffs.length === 0) {
-        passed++;
-        process.stdout.write(`  PASS  ${file}\n`);
-      } else {
-        failed.push({ example: file, message: diffs.join('\n') });
-        process.stdout.write(`  FAIL  ${file}\n${diffs.join('\n')}\n`);
-      }
-    } catch (err) {
-      failed.push({ example: file, message: String(err) });
-      process.stdout.write(`  ERR   ${file}: ${String(err)}\n`);
+    const run = runExample(adapterPath, examplePath);
+    if (!run.ok) {
+      failed.push({ example: file, message: run.error });
+      process.stdout.write(`  ERR   ${file}: ${run.error.split('\n')[0]}\n`);
+      continue;
+    }
+
+    const diffs = diffResult(run.result, ex.expected);
+    if (diffs.length === 0) {
+      passed++;
+      process.stdout.write(`  PASS  ${file}\n`);
+    } else {
+      failed.push({ example: file, message: diffs.join('\n') });
+      process.stdout.write(`  FAIL  ${file}\n${diffs.join('\n')}\n`);
     }
   }
 
@@ -188,7 +201,4 @@ async function main(): Promise<void> {
   }
 }
 
-main().catch((err) => {
-  process.stderr.write(String(err) + '\n');
-  process.exit(1);
-});
+main();

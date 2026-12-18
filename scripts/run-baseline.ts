@@ -332,12 +332,19 @@ async function main(): Promise<void> {
   const adapterPath = path.join(outDir, 'adapter.ts');
   writeFileSync(adapterPath, response.responseTs, 'utf8');
 
-  // Copy starter types/errors so the model's relative imports resolve
-  for (const f of ['types.ts', 'errors.ts']) {
-    const src = path.join(ROOT, 'task', 'starter', f);
-    const dst = path.join(outDir, f);
-    if (existsSync(src) && !existsSync(dst)) cpSync(src, dst);
-  }
+  // Copy starter files so the model's relative imports resolve.
+  // Use types-shim.ts (not types.ts) as the runtime types.ts — interfaces
+  // don't produce runtime exports, so models that write
+  //   import { AdapterInput } from './types'  (not import type)
+  // would otherwise throw at runtime.
+  const shimSrc = path.join(ROOT, 'task', 'starter', 'types-shim.ts');
+  const typesSrc = path.join(ROOT, 'task', 'starter', 'types.ts');
+  const typesDst = path.join(outDir, 'types.ts');
+  if (!existsSync(typesDst)) cpSync(existsSync(shimSrc) ? shimSrc : typesSrc, typesDst);
+
+  const errorsSrc = path.join(ROOT, 'task', 'starter', 'errors.ts');
+  const errorsDst = path.join(outDir, 'errors.ts');
+  if (existsSync(errorsSrc) && !existsSync(errorsDst)) cpSync(errorsSrc, errorsDst);
 
   // Grade
   let granular: number;

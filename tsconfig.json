@@ -21,6 +21,7 @@
   "exclude": [
     "baselines/claude-*/",
     "baselines/gpt-*/",
-    "baselines/gemini-*/"
+    "baselines/gemini-*/",
+    "baselines/protocols/"
   ]
 }

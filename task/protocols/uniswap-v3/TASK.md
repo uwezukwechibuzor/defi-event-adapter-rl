@@ -93,13 +93,21 @@ Apply **per-leg floor rounding**.
 
 ### Fee (from registry)
 
-The registry provides a `feePips` field alongside `kind` for V3 pools:
+The registry provides `feePips`, `token0`, and `token1` for V3 pools:
 
 ```json
 "registry": {
-  "0x88e6a0…": { "protocol": "uniswap-v3", "kind": "dex-pool", "feePips": 500 }
+  "0x88e6a0…": {
+    "protocol": "uniswap-v3",
+    "kind": "dex-pool",
+    "feePips": 500,
+    "token0": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+    "token1": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"
+  }
 }
 ```
+
+`token0` / `token1` are always lowercase. `uint160(token0) < uint160(token1)` by convention.
 
 `feePips` = fee in hundredths of a basis point (500 = 0.05%, 3000 = 0.3%, 10000 = 1%).
 

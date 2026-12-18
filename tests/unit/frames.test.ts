@@ -119,6 +119,24 @@ describe('resolveFrames', () => {
     ], TX)).toThrow(expect.objectContaining({ code: 'INVALID_FRAME_GRAPH' }));
   });
 
+  it('already-traversed parent frame is skipped on second outer-loop iteration', () => {
+    // F2 (child of F1) inserted before F1; cycle detection traverses F2→F1→ZERO,
+    // marking F1 as done. When outer loop reaches F1 as startFid, done.has(F1)=true → skip.
+    const isSuccess = resolveFrames([
+      makeResult(F2, F1, true),
+      makeResult(F1, ZERO_FRAME, true),
+    ], TX);
+    expect(isSuccess(F1)).toBe(true);
+    expect(isSuccess(F2)).toBe(true);
+  });
+
+  it('parent with no FrameResult is treated as success (cycle detection breaks on undefined info)', () => {
+    // F1 has F2 as parent, but F2 has no FrameResult → not in frameMap → info=undefined → break
+    const isSuccess = resolveFrames([makeResult(F1, F2, true)], TX);
+    expect(isSuccess(F1)).toBe(true);  // F1 success; F2 no FrameResult → treated as success
+    expect(isSuccess(F2)).toBe(true);
+  });
+
   it('error is AdapterValidationError', () => {
     try {
       resolveFrames([makeResult(F1, F1, true)], TX);

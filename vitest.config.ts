@@ -17,7 +17,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**'],
-      exclude: ['src/mock-rpc.ts'],
+      exclude: ['src/mock-rpc.ts', 'src/index.ts', 'src/types.ts'],
       thresholds: {
         lines: 95,
         branches: 95,

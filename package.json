@@ -18,7 +18,7 @@
     "fixtures:build": "tsx scripts/build-fixtures.ts",
     "fixtures:check": "tsx scripts/build-fixtures.ts --check",
     "grade": "tsx scripts/grade.ts",
-    "verify": "npm run typecheck && npm run lint && npm run fixtures:check && npm test"
+    "verify": "npm run typecheck && npm run lint && npm run fixtures:check && npm test && npm run test:coverage"
   },
   "dependencies": {
     "viem": "^2.21.0"

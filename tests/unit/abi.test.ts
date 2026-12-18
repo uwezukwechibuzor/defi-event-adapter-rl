@@ -126,6 +126,60 @@ describe('decodeEvent round-trips for Swap', () => {
   });
 });
 
+describe('decodeEvent FlashLoan from lending-pool', () => {
+  const pool = '0x7d2768de32b0b80b7a3454c06bdac94a69ddc7a9';
+  const registry = { [pool]: { protocol: 'aave-v3', kind: 'lending-pool' as const } };
+  const receiver = '0xd3cda913deb6f4967b2ef3aa68f5a843afedc06b';
+
+  function padAddr(a: string): string {
+    return padHex(a.toLowerCase() as `0x${string}`, { dir: 'left', size: 32 });
+  }
+
+  it('throws MALFORMED_EVENT on wrong topic count for FlashLoan', () => {
+    const ev = {
+      txHash: '0x' + '00'.repeat(32),
+      logIndex: 0,
+      address: pool,
+      // FlashLoan expects 3 topics; give 2
+      topics: [TOPIC0.FlashLoan, padAddr(receiver)],
+      data: '0x' + '00'.repeat(96),
+      blockNumber: 1,
+      removed: false,
+    };
+    expect(() => decodeEvent(ev, registry)).toThrow(AdapterValidationError);
+    try {
+      decodeEvent(ev, registry);
+    } catch (e) {
+      expect((e as AdapterValidationError).code).toBe('MALFORMED_EVENT');
+    }
+  });
+});
+
+describe('decodeEvent FrameResult', () => {
+  const pool = '0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640';
+  const registry = { [pool]: { protocol: 'uniswap-v3', kind: 'dex-pool' as const } };
+  const F1 = '0x' + '0'.repeat(63) + '1';
+
+  it('throws MALFORMED_EVENT on wrong topic count for FrameResult', () => {
+    const ev = {
+      txHash: '0x' + '00'.repeat(32),
+      logIndex: 0,
+      address: pool,
+      // FrameResult expects 3 topics; give 2
+      topics: [TOPIC0.FrameResult, F1],
+      data: '0x' + '00'.repeat(32),
+      blockNumber: 1,
+      removed: false,
+    };
+    expect(() => decodeEvent(ev, registry)).toThrow(AdapterValidationError);
+    try {
+      decodeEvent(ev, registry);
+    } catch (e) {
+      expect((e as AdapterValidationError).code).toBe('MALFORMED_EVENT');
+    }
+  });
+});
+
 describe('decodeEvent returns null for unknown topic0', () => {
   it('ignores events with unknown topic0 from registered emitter', () => {
     const pool = '0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640';

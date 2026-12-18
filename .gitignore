@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+.vite/
+.env
+.env.*
+!.env.example
+*.log
+!baselines/**/*.log
+/reward*.json
+.DS_Store
+*.tsbuildinfo
+tmp/

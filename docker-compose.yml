@@ -1,0 +1,5 @@
+# placeholder: finalized in Prompt 7
+services:
+  verifier:
+    build: { context: ., target: verifier }
+    network_mode: none

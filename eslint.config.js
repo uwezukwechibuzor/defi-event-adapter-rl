@@ -15,6 +15,7 @@ export default tseslint.config(
       'coverage/**',
       '.vite/**',
       'eslint.config.js',
+      'baselines/**',   // model-generated output — not our code
     ],
   },
   {
@@ -79,7 +80,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['tests/**/*.ts', 'scripts/**/*.ts', 'data/**/*.ts', 'baselines/**/*.ts'],
+    files: ['tests/**/*.ts', 'scripts/**/*.ts', 'data/**/*.ts'],
     extends: [tseslint.configs.recommended],
     languageOptions: {
       parserOptions: {

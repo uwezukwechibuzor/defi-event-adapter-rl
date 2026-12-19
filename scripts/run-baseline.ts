@@ -116,7 +116,7 @@ function parseArgs(): ParsedArgs {
     );
     process.exit(1);
   }
-  return { model, all, concurrency, protocol, apiKey };
+  return { model, all, skipDone, concurrency, protocol, apiKey };
 }
 
 // ── Provider helpers ──────────────────────────────────────────────────────────

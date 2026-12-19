@@ -512,6 +512,6 @@
       "message": "AssertionError: expected [Function] to not throw an error but 'TypeError: __vite_ssr_import_1__.calc…' was thrown\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/expect/dist/index.js:1509:21)\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adap"
     }
   ],
-  "durationMs": 3409,
+  "durationMs": 1728,
   "fixturesSha256": "4aaa7b40310fc2706d825d7a3e05398af2e597435f2a4cbff2b7560a702ee02e"
 }

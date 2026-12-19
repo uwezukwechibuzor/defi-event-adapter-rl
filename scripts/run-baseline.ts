@@ -34,22 +34,30 @@ const ROOT = path.resolve(__dirname, '..');
 // Models confirmed to have free-tier access. Add new entries after a successful
 // run so `--all` picks them up automatically.
 export const KNOWN_MODELS: ReadonlyArray<string> = [
-  // Google AI Studio (free tier)
-  'gemini-3.5-flash-lite',
-  'gemini-flash-lite-latest',
+  // Google AI Studio (GEMINI_API_KEY) — model names as of 2026-12
+  // Gemini 3.x family (current stable)
   'gemini-3.1-flash-lite',
   'gemini-3.1-flash-lite-preview',
-  'gemini-2.0-flash',
-  'gemini-2.0-flash-lite',
-  'gemini-1.5-flash',
-  'gemini-1.5-flash-8b',
+  'gemini-3.5-flash-lite',
+  'gemini-3.5-flash',
+  'gemini-3.6-flash',
+  'gemini-3.7-flash',
+  'gemini-3.8-flash',
+  // Gemini 2.5 family
   'gemini-2.5-flash-lite',
   'gemini-2.5-flash',
-  // Groq (free tier)
+  'gemini-2.5-pro',
+  // Gemini 4 family (latest)
+  'gemini-4-argon',
+  // Aliases
+  'gemini-flash-lite-latest',
+  'gemini-flash-latest',
+  'gemini-pro-latest',
+  // Groq (GROQ_API_KEY — free tier)
   'openai/gpt-oss-20b',
   'openai/gpt-oss-120b',
   'qwen/qwen3.8-27b',
-  // OpenRouter (free tier — :free suffix)
+  // OpenRouter (OPENROUTER_API_KEY — :free suffix = no cost)
   'nvidia/nemotron-3-ultra-550b-a55b:free',
   'nvidia/nemotron-3.5-lightning:free',
   'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
@@ -276,26 +284,41 @@ async function callGemini(model: string, apiKey: string, prompt: string): Promis
     generationConfig: { maxOutputTokens: 65536 },
   };
 
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  const MAX_RETRIES = 3;
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
 
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Gemini API error ${res.status}: ${text.slice(0, 500)}`);
+    // Retry on 429 (quota) and 503 (high demand) with backoff
+    if ((res.status === 429 || res.status === 503) && attempt < MAX_RETRIES) {
+      const retryAfter = Number(res.headers.get('retry-after') ?? 0);
+      const delay = retryAfter > 0 ? retryAfter * 1000 : Math.pow(2, attempt) * 5000;
+      process.stderr.write(
+        `[baseline] ${res.status} from ${model}, retrying in ${delay / 1000}s ` +
+        `(attempt ${attempt + 1}/${MAX_RETRIES})...\n`,
+      );
+      await new Promise<void>((r) => setTimeout(r, delay));
+      continue;
+    }
+
+    if (!res.ok) {
+      const text = await res.text();
+      throw new Error(`Gemini API error ${res.status}: ${text.slice(0, 500)}`);
+    }
+
+    const data = (await res.json()) as {
+      candidates: Array<{ content: { parts: Array<{ text?: string }> } }>;
+    };
+    const rawText = data.candidates[0]?.content.parts.map((p) => p.text ?? '').join('') ?? '';
+    const tsMatch = /```typescript\n([\s\S]*?)```/.exec(rawText) ??
+                    /```ts\n([\s\S]*?)```/.exec(rawText);
+    return { responseTs: tsMatch ? tsMatch[1]! : rawText, rawResponse: data };
   }
 
-  const data = (await res.json()) as {
-    candidates: Array<{ content: { parts: Array<{ text?: string }> } }>;
-  };
-  const rawText = data.candidates[0]?.content.parts.map((p) => p.text ?? '').join('') ?? '';
-  const tsMatch = /```typescript\n([\s\S]*?)```/.exec(rawText) ??
-                  /```ts\n([\s\S]*?)```/.exec(rawText);
-  const responseTs = tsMatch ? tsMatch[1]! : rawText;
-
-  return { responseTs, rawResponse: data };
+  throw new Error(`Gemini API: max retries exceeded for ${model}`);
 }
 
 // Shared helper for OpenAI-compatible APIs (Groq, OpenRouter, Mistral).

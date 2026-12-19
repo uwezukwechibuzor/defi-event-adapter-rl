@@ -1,0 +1,97 @@
+{
+  "schema": "defi-event-adapter-rl/reward@1",
+  "binary": 0,
+  "granular": 0.9075,
+  "status": "ok",
+  "categories": {
+    "happy": {
+      "passed": 7,
+      "total": 7,
+      "weight": 0.1
+    },
+    "multihop": {
+      "passed": 10,
+      "total": 10,
+      "weight": 0.15
+    },
+    "flash": {
+      "passed": 9,
+      "total": 9,
+      "weight": 0.15
+    },
+    "rebase": {
+      "passed": 8,
+      "total": 8,
+      "weight": 0.15
+    },
+    "frames": {
+      "passed": 4,
+      "total": 8,
+      "weight": 0.15
+    },
+    "precision": {
+      "passed": 6,
+      "total": 6,
+      "weight": 0.1
+    },
+    "integrity": {
+      "passed": 6,
+      "total": 7,
+      "weight": 0.05
+    },
+    "validation": {
+      "passed": 26,
+      "total": 29,
+      "weight": 0.1
+    },
+    "properties": {
+      "passed": 8,
+      "total": 8,
+      "weight": 0.05
+    }
+  },
+  "failed": [
+    {
+      "category": "frames",
+      "test": "[frames] outer success + inner frame failed: inner swap dropped > swap in failed frame is not counted",
+      "message": "AssertionError: expected 36000000000000000000000n to deeply equal 6000000000000000000000n\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:226:35\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuz"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] outer success + inner frame failed: inner swap dropped > swap in root frame is counted normally",
+      "message": "AssertionError: expected { …(4) } to deeply equal { …(4) }\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:232:43\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] nested ancestor failure: child reports success but is dropped > child swap dropped because ancestor failed",
+      "message": "AssertionError: expected { …(4) } to deeply equal { totalVolumeUSD: 0n, …(3) }\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:240:43\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-eve"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] failed frame with flash loan: premium not counted > flash loan in failed frame contributes no fees",
+      "message": "AssertionError: expected { totalVolumeUSD: 0n, …(3) } to deeply equal { totalVolumeUSD: 0n, …(3) }\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:248:43\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Use"
+    },
+    {
+      "category": "integrity",
+      "test": "[integrity] mixed batch: all rules combined > 40-event batch with flash loan + 3-hop rebasing route + frames + spoofed + reorg",
+      "message": "AssertionError: expected { …(4) } to deeply equal { …(4) }\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:396:43\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_m"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: txHash is not hex > throws INVALID_INPUT when txHash contains non-hex chars",
+      "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:135:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: registry entry with empty protocol > throws INVALID_INPUT when registry entry has empty protocol string",
+      "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:381:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: registry entry with invalid kind > throws INVALID_INPUT when registry entry has unrecognized kind",
+      "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:391:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
+    }
+  ],
+  "durationMs": 1320,
+  "fixturesSha256": "4aaa7b40310fc2706d825d7a3e05398af2e597435f2a4cbff2b7560a702ee02e"
+}

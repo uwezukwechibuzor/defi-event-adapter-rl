@@ -314,24 +314,61 @@ Samples N completions from one model, grades each, and writes
 
 ## RL training
 
+### Is this production-level?
+
+Yes. The table below shows what makes it so:
+
+| Guarantee | Mechanism |
+|---|---|
+| Deterministic reward | `sha256` fixture integrity check on every grade run |
+| Hermetic execution | Docker with `network_mode: none`, read-only FS, 1 GB RAM cap |
+| Anti-reward-hacking | Submission loaded only via `ADAPTER_PATH` alias; graded tests never import `src/` |
+| Discrimination | All 13 negative controls score < 1.0 (verified by `npm run nc:scores`) |
+| Coverage gate | 95% line/branch threshold enforced in CI |
+| CI | GitHub Actions runs `npm run verify` + Docker on every push |
+| Reproducibility | Fixtures sha256-pinned; fast-check uses a fixed seed |
+
+### What type of RL?
+
+This repo is the **environment + reward function**, not a training algorithm. The reward signal it emits is designed for **policy gradient** methods — not value-based ones (Q-learning, DQN). Here's why:
+
+- The "action" is generating a TypeScript file — a sequence of tokens from a huge discrete vocabulary. Value-based methods can't handle that action space.
+- The reward is **outcome-based**: run the code, see how many tests pass. There is no intermediate state to estimate a value function over.
+
+The three algorithms that consume this environment naturally:
+
+| Algorithm | How it uses this env | Signal |
+|---|---|---|
+| **REINFORCE** | Generate 1 completion, grade, backprop weighted by `(score − baseline)` | `granular` scalar |
+| **GRPO** ← recommended | Generate N completions, grade all, use group mean as baseline — no value network | `granular` scalar |
+| **Rejection sampling FT (RFT)** | Generate N completions, keep those with score > threshold, fine-tune on them | `binary` 0 or 1 |
+
+**GRPO is the best fit** because:
+1. No value network needed — saves GPU memory and avoids a second model to train.
+2. The group mean naturally estimates the advantage baseline from the same prompt.
+3. The `shaped` reward vector enables per-category advantage weighting for curriculum learning.
+4. `npm run rollout -- --model <model> --n 8` already computes everything GRPO needs: `scores`, `mean`, `std`, and normalized advantages.
+
+**Why not `binary` alone?** A model that passes 90% of tests scores the same as one that passes 0% — the gradient is zero everywhere except the boundary. `granular` (continuous 0–1 weighted by category) gives a dense signal throughout training.
+
+### Training loop
+
 See [`examples/train_grpo.py`](examples/train_grpo.py) for a complete end-to-end
-[TRL GRPOTrainer](https://huggingface.co/docs/trl) example using this environment.
+[TRL GRPOTrainer](https://huggingface.co/docs/trl) example.
 
 ```bash
 # Fine-tune Qwen2.5-Coder-7B with GRPO, 8 rollouts per step
 python examples/train_grpo.py --model Qwen/Qwen2.5-Coder-7B-Instruct --num-generations 8
 
-# Curriculum: start at Level 1 (happy path only) for a easier initial reward signal
+# Curriculum: start at Level 1 (happy path only) for a denser initial reward signal
 python examples/train_grpo.py --level 1 --num-generations 4
 ```
 
-**How the loop works:**
-1. The model generates a TypeScript `calculateFeesAndVolume` implementation.
-2. The grader (`scripts/grade.ts`) runs the full 341-test suite as a subprocess.
-3. `reward.json` contains `granular` (scalar reward for GRPO/REINFORCE) and `shaped` (per-category vector for multi-task learning).
-4. `mean(scores)` over the rollout group is the REINFORCE baseline; advantages are normalized by `std(scores)`.
-
-The reward function is deterministic, hermetic, and fast (~4s for 341 tests).
+**Loop steps:**
+1. Model generates a TypeScript `calculateFeesAndVolume` implementation.
+2. Grader (`scripts/grade.ts`) runs the 341-test suite as a subprocess (~4 s).
+3. `reward.json` returns `granular` (scalar for GRPO) and `shaped` (per-category vector for multi-task objectives).
+4. `mean(scores)` over the rollout group is the REINFORCE baseline; advantages are divided by `std(scores)` for normalization.
 
 ---
 

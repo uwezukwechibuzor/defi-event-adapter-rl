@@ -1,5 +1,7 @@
 {
   "model": "gemini-3.7-flash",
-  "status": "pending",
-  "runAt": "2026-12-19T00:20:35.547Z"
+  "status": "done",
+  "granular": 0.9862,
+  "durationMs": 295261,
+  "runAt": "2026-12-19T00:27:26.960Z"
 }

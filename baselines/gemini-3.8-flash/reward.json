@@ -1,0 +1,77 @@
+{
+  "schema": "defi-event-adapter-rl/reward@1",
+  "binary": 0,
+  "granular": 0.9862,
+  "status": "ok",
+  "categories": {
+    "happy": {
+      "passed": 7,
+      "total": 7,
+      "weight": 0.1
+    },
+    "multihop": {
+      "passed": 10,
+      "total": 10,
+      "weight": 0.15
+    },
+    "flash": {
+      "passed": 9,
+      "total": 9,
+      "weight": 0.15
+    },
+    "rebase": {
+      "passed": 8,
+      "total": 8,
+      "weight": 0.15
+    },
+    "frames": {
+      "passed": 8,
+      "total": 8,
+      "weight": 0.15
+    },
+    "precision": {
+      "passed": 6,
+      "total": 6,
+      "weight": 0.1
+    },
+    "integrity": {
+      "passed": 7,
+      "total": 7,
+      "weight": 0.05
+    },
+    "validation": {
+      "passed": 25,
+      "total": 29,
+      "weight": 0.1
+    },
+    "properties": {
+      "passed": 8,
+      "total": 8,
+      "weight": 0.05
+    }
+  },
+  "failed": [
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: removed is not a boolean > throws INVALID_INPUT when removed is a string",
+      "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:126:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: txHash is not hex > throws INVALID_INPUT when txHash contains non-hex chars",
+      "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:135:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: registry entry with empty protocol > throws INVALID_INPUT when registry entry has empty protocol string",
+      "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:381:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] INVALID_INPUT: registry entry with invalid kind > throws INVALID_INPUT when registry entry has unrecognized kind",
+      "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:391:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
+    }
+  ],
+  "durationMs": 1894,
+  "fixturesSha256": "4aaa7b40310fc2706d825d7a3e05398af2e597435f2a4cbff2b7560a702ee02e"
+}

@@ -225,6 +225,71 @@ Each control is the reference with **exactly one realistic bug**:
 
 ---
 
+## Mathematics
+
+The adapter and reward function use four distinct mathematical patterns.
+
+### 1. Fixed-point USD conversion (`src/math.ts`)
+
+Prices are stored as 18-decimal fixed-point integers (e.g. $3,000.00 → `3000_000000000000000000n`).
+USD value of one leg:
+
+```
+USD_leg = amount × price / 10^decimals
+```
+
+BigInt division floors the result. Rounding is applied **per leg**, not on the aggregate:
+
+```
+totalUSD = Σ floor( amount_i × price_i / 10^decimals_i )
+```
+
+This differs from flooring once at the end — the two approaches can disagree by 1 unit per leg,
+which is why the `round-at-end` negative control scores < 1.0.
+
+### 2. Rebase (ray) arithmetic (`src/rebase.ts`)
+
+Rebasing tokens (e.g. aTokens, stETH) store balances as **shares** paired with a live index.
+The index is a **ray** — a 27-decimal fixed-point number, the same scale used by Aave and Compound.
+
+```
+underlying = shares × index / 10^27
+```
+
+Using the wrong index (e.g. the first one seen rather than the latest-before-the-swap) or skipping
+the conversion entirely are the two rebase negative controls.
+
+### 3. Reward formulas (`scripts/grade.ts`)
+
+Three reward values are written to `reward.json`:
+
+| Value | Formula |
+|---|---|
+| **shaped** (per-category) | `passed_c / total_c` for each category, rounded to 4 dp |
+| **granular** (weighted sum) | `Σ_c weight_c × (passed_c / total_c)`, rounded to 4 dp |
+| **curriculum-normalised** | same as granular but divided by `Σ_active weight_c` so max = 1.0 at any level |
+
+The normalization matters for curriculum training: at Level 1 only the `happy` category (weight 10%)
+is active, so without normalization the maximum achievable granular score would be 0.10 — a useless
+signal. Dividing by the sum of active weights rescales the range back to [0, 1].
+
+### 4. GRPO advantage statistics (`scripts/rollout.ts`)
+
+For N rollouts from one model:
+
+```
+mean     = ( Σ score_i ) / N
+variance = ( Σ (score_i − mean)² ) / N
+std      = √variance
+advantage_i        = score_i − mean        ← REINFORCE baseline subtraction
+normalized_adv_i   = advantage_i / std     ← scale-free gradient signal
+```
+
+The group mean is the GRPO baseline — a completion that ties the group average gets advantage 0,
+above-average completions get a positive push, below-average ones get a negative push.
+
+---
+
 ## Running
 
 ### Local

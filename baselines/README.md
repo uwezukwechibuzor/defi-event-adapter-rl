@@ -51,3 +51,32 @@ npx vitest run tests/meta
 
 This runs `tests/meta/discrimination.test.ts`, which verifies that each negative
 control produces a different result from the reference on a carefully chosen input.
+
+
+## Score distribution
+
+<!-- SCORES:BEGIN -->
+_Last updated by `npm run baseline:report -- --update`_
+
+| Score | Model | Time |
+|---|---|---|
+| 0.0000 | `liquid/lfm-3-1.7b:free` | 22s |
+| 0.0000 | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` | 124s |
+| 0.0000 | `nvidia/nemotron-3.5-lightning:free` | 4s |
+| 0.0000 | `nvidia/nemotron-3.5-super-vl:free` | 158s |
+| 0.0000 | `recursive/flint-v1.1:free` | 781s |
+| 0.0143 | `gemini-3.1-flash-lite-preview` | 7s |
+| 0.0214 | `gemini-3.1-flash-lite` | 7s |
+| 0.0803 | `qwen/qwen3.8-27b` | 18s |
+| 0.1986 | `openai/gpt-oss-20b` | 10s |
+| 0.7758 | `nvidia/nemotron-3-ultra-550b-a55b:free` | 82s |
+| 0.9075 | `gemini-3.5-flash` | 177s |
+| 0.9418 | `gemini-flash-lite-latest` | 17s |
+| 0.9759 | `gemini-3.6-flash` | 198s |
+| 0.9759 | `openai/gpt-oss-120b` | 15s |
+| 0.9793 | `gemini-3.5-flash-lite` | 19s |
+| 0.9828 | `gemini-flash-latest` | 287s |
+| 0.9862 | `gemini-3.7-flash` | 295s |
+
+17 completed · 33 pending/blocked
+<!-- SCORES:END -->

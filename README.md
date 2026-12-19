@@ -1,6 +1,6 @@
 # defi-event-adapter-rl
 
-A production-grade reinforcement-learning environment for training and evaluating AI on DeFi on-chain data processing.
+A reinforcement-learning environment for training and evaluating AI on DeFi on-chain data processing.
 
 [![CI](https://github.com/uwezukwechibuzor/defi-event-adapter-rl/actions/workflows/ci.yml/badge.svg)](https://github.com/uwezukwechibuzor/defi-event-adapter-rl/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
@@ -314,9 +314,9 @@ Samples N completions from one model, grades each, and writes
 
 ## RL training
 
-### Is this production-level?
+### Environment guarantees
 
-Yes. The table below shows what makes it so:
+The reward function is built so a model cannot game its way to a high score without actually solving the problem. Every grade run verifies fixture integrity via sha256 before running any tests, so a submission cannot tamper with the expected values. The Docker verifier runs with `network_mode: none`, a read-only filesystem, and a 1 GB memory cap — the submission has no access to the outside world. The graded test suite imports the submission only through the `ADAPTER_PATH` alias and never touches the reference implementation in `src/`, so the reference answer cannot leak. All 13 negative controls — each the reference adapter with exactly one realistic bug — score below 1.0, confirmed by `npm run nc:scores`. Fast-check property tests use a fixed seed so failures reproduce exactly. GitHub Actions runs the full suite and Docker verifier on every push.
 
 | Guarantee | Mechanism |
 |---|---|
@@ -328,12 +328,9 @@ Yes. The table below shows what makes it so:
 | CI | GitHub Actions runs `npm run verify` + Docker on every push |
 | Reproducibility | Fixtures sha256-pinned; fast-check uses a fixed seed |
 
-### What type of RL?
+### RL algorithm
 
-This repo is the **environment + reward function**, not a training algorithm. The reward signal it emits is designed for **policy gradient** methods — not value-based ones (Q-learning, DQN). Here's why:
-
-- The "action" is generating a TypeScript file — a sequence of tokens from a huge discrete vocabulary. Value-based methods can't handle that action space.
-- The reward is **outcome-based**: run the code, see how many tests pass. There is no intermediate state to estimate a value function over.
+This repo is the **environment + reward function**, not a training algorithm. The reward signal it emits is designed for **policy gradient** methods, not value-based ones like Q-learning or DQN. The reason is straightforward: the agent's action is generating a full TypeScript source file — a sequence of tokens drawn from a vocabulary of tens of thousands. Value-based methods require estimating Q(state, action) for every possible action, which is computationally intractable at that scale. Policy gradient methods instead directly optimize the probability of producing high-reward outputs, which fits naturally onto language model fine-tuning.
 
 The three algorithms that consume this environment naturally:
 

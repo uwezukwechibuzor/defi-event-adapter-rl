@@ -408,3 +408,62 @@ describe('[validation] MALFORMED_EVENT: FlashLoan from dex-pool is ignored, not 
     })).not.toThrow();
   });
 });
+
+describe('[validation] missing price for swap in failed call frame does NOT throw', () => {
+  it('silently drops a failed-frame swap without checking its token price', () => {
+    // FRAME_1 fails (FrameResult says success=false).
+    // Swap in FRAME_1 uses TOKEN_NO_PRICE which has no entry in prices.
+    // SPEC §2.6: price check only on counted legs. Failed-frame legs are dropped before price check.
+    const TOKEN_NO_PRICE = '0x' + 'ff'.repeat(20);
+    const TX2 = '0x' + '02'.repeat(32);
+    expect(() => calculateFeesAndVolume({
+      events: [
+        // FrameResult: FRAME_1 failed
+        {
+          txHash: TX2, logIndex: 0, blockNumber: 21_400_000, address: POOL_A, removed: false,
+          topics: [T0_FRAME_RESULT, FRAME_1, ZERO_FRAME],
+          data: '0x' + padU256(0n), // success=false
+        },
+        // Swap inside the failed frame — must be dropped, NOT price-checked
+        {
+          txHash: TX2, logIndex: 1, blockNumber: 21_400_000, address: POOL_A, removed: false,
+          topics: [T0_SWAP, padAddr(TOKEN_NO_PRICE), padAddr(USDC), padAddr(RECP)],
+          data: '0x' +
+            padU256(1_000000000000000000n) +
+            padU256(1n) + padU256(0n) +
+            FRAME_1.slice(2).padStart(64, '0'),
+        },
+      ],
+      prices: BASE_PRICES, // TOKEN_NO_PRICE deliberately absent
+      tokens: { ...BASE_TOKENS, [TOKEN_NO_PRICE]: { decimals: 18 } },
+      registry: BASE_REGISTRY,
+    })).not.toThrow();
+  });
+
+  it('dropped failed-frame swap returns zero volume', () => {
+    const TOKEN_NO_PRICE = '0x' + 'ff'.repeat(20);
+    const TX2 = '0x' + '02'.repeat(32);
+    const result = calculateFeesAndVolume({
+      events: [
+        {
+          txHash: TX2, logIndex: 0, blockNumber: 21_400_000, address: POOL_A, removed: false,
+          topics: [T0_FRAME_RESULT, FRAME_1, ZERO_FRAME],
+          data: '0x' + padU256(0n),
+        },
+        {
+          txHash: TX2, logIndex: 1, blockNumber: 21_400_000, address: POOL_A, removed: false,
+          topics: [T0_SWAP, padAddr(TOKEN_NO_PRICE), padAddr(USDC), padAddr(RECP)],
+          data: '0x' +
+            padU256(1_000000000000000000n) +
+            padU256(1n) + padU256(0n) +
+            FRAME_1.slice(2).padStart(64, '0'),
+        },
+      ],
+      prices: BASE_PRICES,
+      tokens: { ...BASE_TOKENS, [TOKEN_NO_PRICE]: { decimals: 18 } },
+      registry: BASE_REGISTRY,
+    });
+    expect(result.totalVolumeUSD).toBe(0n);
+    expect(result.totalFeesUSD).toBe(0n);
+  });
+});

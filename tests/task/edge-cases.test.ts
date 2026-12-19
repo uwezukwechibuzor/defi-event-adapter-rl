@@ -389,6 +389,40 @@ describe('[integrity] mixed-case keys work (case-insensitive lookups)', () => {
   });
 });
 
+describe('[integrity] uppercase event address is normalized to lowercase', () => {
+  // Pool is registered under lowercase key; event emits uppercase address.
+  // SPEC §2.4: normalize to lowercase at the boundary.
+  // The case-sensitive NC skips this normalization and misses the pool → returns 0.
+  it('computes correct volume when event address is uppercase but registry key is lowercase', () => {
+    const POOL_LOWER = '0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640';
+    const POOL_UPPER = '0x88E6A0C2DDD26FEEB64F039A2C41296FCB3F5640';
+    const WETH_LOWER = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2';
+    const USDC_LOWER = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48';
+    const T0_SWAP    = '0x4107b1eb90d4f9413b3458eb8d0d469d260bff5a7aae2fce1946366df8730226';
+    const padAddr    = (a: string) => '0x' + '00'.repeat(12) + a.slice(2).toLowerCase().padStart(40, '0');
+    const padU256    = (n: bigint) => n.toString(16).padStart(64, '0');
+    const ZERO_FR    = '0'.repeat(64);
+
+    const AMT_IN = 1_000000000000000000n;
+    const result = calculateFeesAndVolume({
+      events: [{
+        txHash: '0x' + 'ab'.repeat(32), logIndex: 0, blockNumber: 21_500_000,
+        address: POOL_UPPER,  // uppercase — must be normalized
+        removed: false,
+        topics: [T0_SWAP, padAddr(WETH_LOWER), padAddr(USDC_LOWER), padAddr('0x' + 'dd'.repeat(20))],
+        data: '0x' + padU256(AMT_IN) + padU256(3000_000000n) + padU256(3_000000000000000n) + ZERO_FR,
+      }],
+      prices: { [WETH_LOWER]: 3000_000000000000000000n, [USDC_LOWER]: 1_000000000000000000n },
+      tokens: { [WETH_LOWER]: { decimals: 18 }, [USDC_LOWER]: { decimals: 6 } },
+      registry: { [POOL_LOWER]: { protocol: 'uniswap-v3', kind: 'dex-pool' } },
+    });
+
+    // AMT_IN * price / 10^decimals = 1e18 * 3000e18 / 1e18 = 3000e18
+    expect(result.totalVolumeUSD).toBe(3000_000000000000000000n);
+    expect(result.poolVolumes[POOL_LOWER]).toBe(3000_000000000000000000n);
+  });
+});
+
 describe('[integrity] mixed batch: all rules combined', () => {
   it('40-event batch with flash loan + 3-hop rebasing route + frames + spoofed + reorg', () => {
     const { input, expected } = loadFixture('mixed-complex', 'mixed-batch');

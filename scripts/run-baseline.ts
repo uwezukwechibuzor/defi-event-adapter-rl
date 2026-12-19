@@ -133,7 +133,7 @@ function isMistralModel(model: string): boolean {
 
 // ── Resolve API key from environment ─────────────────────────────────────────
 
-function resolveApiKey(model: string, explicit?: string): string | undefined {
+export function resolveApiKey(model: string, explicit?: string): string | undefined {
   if (explicit) return explicit;
   if (model.startsWith('claude')) return process.env['ANTHROPIC_API_KEY'];
   if (model.startsWith('gpt') || model.startsWith('o1') || model.startsWith('o3')) {
@@ -177,7 +177,7 @@ function writePending(outDir: string, model: string): void {
 
 // ── Load task prompt ──────────────────────────────────────────────────────────
 
-function loadEvalPrompt(): string {
+export function loadEvalPrompt(): string {
   const evalPromptPath = path.join(ROOT, 'baselines', 'EVAL_PROMPT.md');
   if (!existsSync(evalPromptPath)) {
     throw new Error('baselines/EVAL_PROMPT.md not found');
@@ -185,7 +185,7 @@ function loadEvalPrompt(): string {
   return readFileSync(evalPromptPath, 'utf8');
 }
 
-function loadSpec(): string {
+export function loadSpec(): string {
   return readFileSync(path.join(ROOT, 'SPEC.md'), 'utf8');
 }
 
@@ -195,11 +195,11 @@ function loadProtocolTask(protocol: string): string {
   return readFileSync(p, 'utf8');
 }
 
-function loadStarterFile(name: string): string {
+export function loadStarterFile(name: string): string {
   return readFileSync(path.join(ROOT, 'task', 'starter', name), 'utf8');
 }
 
-function loadTaskMd(): string {
+export function loadTaskMd(): string {
   return readFileSync(path.join(ROOT, 'task', 'TASK.md'), 'utf8');
 }
 
@@ -397,7 +397,7 @@ async function callMistral(model: string, apiKey: string, prompt: string): Promi
   );
 }
 
-async function callModel(model: string, apiKey: string, prompt: string): Promise<ApiResponse> {
+export async function callModel(model: string, apiKey: string, prompt: string): Promise<ApiResponse> {
   if (model.startsWith('claude')) return callAnthropic(model, apiKey, prompt);
   if (model.startsWith('gpt') || model.startsWith('o1') || model.startsWith('o3')) {
     return callOpenAI(model, apiKey, prompt);
@@ -413,7 +413,7 @@ async function callModel(model: string, apiKey: string, prompt: string): Promise
 
 // ── Grade the response ────────────────────────────────────────────────────────
 
-function gradeSubmission(adapterDir: string, rewardPath: string): number {
+export function gradeSubmission(adapterDir: string, rewardPath: string): number {
   const result = spawnSync(
     process.execPath,
     [
@@ -458,7 +458,7 @@ function gradeProtocol(protocol: string, adapterDir: string, rewardPath: string)
 
 // ── Concurrency limiter ───────────────────────────────────────────────────────
 
-function pLimit(concurrency: number): <T>(fn: () => Promise<T>) => Promise<T> {
+export function pLimit(concurrency: number): <T>(fn: () => Promise<T>) => Promise<T> {
   let active = 0;
   const queue: Array<() => void> = [];
   const run = <T>(fn: () => Promise<T>): Promise<T> =>

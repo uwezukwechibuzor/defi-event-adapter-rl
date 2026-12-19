@@ -138,9 +138,20 @@ binary   = 1  iff  all categories fully passed
 
 ```json
 {
-  "schema": "defi-adapter-rl/v1",
+  "schema": "defi-adapter-rl/reward@1",
   "binary": 1,
   "granular": 0.9375,
+  "shaped": {
+    "happy": 1.0,
+    "multihop": 0.5,
+    "flash": 1.0,
+    "rebase": 1.0,
+    "frames": 1.0,
+    "precision": 1.0,
+    "integrity": 1.0,
+    "validation": 1.0,
+    "properties": 1.0
+  },
   "status": "ok",
   "categories": {
     "happy": { "passed": 7, "total": 7, "weight": 0.1 }
@@ -150,6 +161,30 @@ binary   = 1  iff  all categories fully passed
   "fixturesSha256": "abc123..."
 }
 ```
+
+**`shaped`** — per-category pass rates (0.0–1.0, independent of weights). Use as a multi-dimensional
+reward vector for curriculum learning or GRPO/PPO multi-task objectives.
+
+### Curriculum grading
+
+Add `--level 1–4` to grade against a category subset. The reward is normalized to [0, 1] within
+the active categories:
+
+```bash
+npm run grade -- --submission <dir> --level 1   # happy only
+npm run grade -- --submission <dir> --level 2   # +multihop
+npm run grade -- --submission <dir> --level 3   # +flash, rebase, frames
+npm run grade -- --submission <dir>             # full task (all 9 categories)
+```
+
+| Level | Categories | Purpose |
+|---|---|---|
+| 1 | `happy` | Basic swap parsing; warm-start |
+| 2 | + `multihop` | Route detection |
+| 3 | + `flash` `rebase` `frames` | Financial semantics |
+| 4 | all | Full task; production quality |
+
+Curriculum task specs are in [`task/curriculum/`](task/curriculum/).
 
 ### Timeouts
 
@@ -259,6 +294,44 @@ See [baselines/README.md](baselines/README.md) for the evaluation protocol, fail
 Run `npm run baseline -- --model <model-id>` to populate a baseline (requires the relevant API key in the environment).
 After running, refresh this table with `npm run baseline:report -- --update`.
 
+### Multi-rollout (GRPO support)
+
+```bash
+npm run rollout -- --model gemini-3.7-flash --n 8 --level 2
+```
+
+Samples N completions from one model, grades each, and writes
+`baselines/<model>/rollouts/<timestamp>.json` with:
+```json
+{ "scores": [0.85, 0.72, ...], "mean": 0.79, "std": 0.06, "shaped": [{...}, ...] }
+```
+
+`scores[i] - mean` gives the REINFORCE advantage for rollout i.
+`shaped[i]` gives the per-category breakdown for multi-task reward.
+
+---
+
+## RL training
+
+See [`examples/train_grpo.py`](examples/train_grpo.py) for a complete end-to-end
+[TRL GRPOTrainer](https://huggingface.co/docs/trl) example using this environment.
+
+```bash
+# Fine-tune Qwen2.5-Coder-7B with GRPO, 8 rollouts per step
+python examples/train_grpo.py --model Qwen/Qwen2.5-Coder-7B-Instruct --num-generations 8
+
+# Curriculum: start at Level 1 (happy path only) for a easier initial reward signal
+python examples/train_grpo.py --level 1 --num-generations 4
+```
+
+**How the loop works:**
+1. The model generates a TypeScript `calculateFeesAndVolume` implementation.
+2. The grader (`scripts/grade.ts`) runs the full 341-test suite as a subprocess.
+3. `reward.json` contains `granular` (scalar reward for GRPO/REINFORCE) and `shaped` (per-category vector for multi-task learning).
+4. `mean(scores)` over the rollout group is the REINFORCE baseline; advantages are normalized by `std(scores)`.
+
+The reward function is deterministic, hermetic, and fast (~4s for 341 tests).
+
 ---
 
 ## Project structure
@@ -279,12 +352,14 @@ src/                     reference solution
   index.ts               public re-exports
 data/specs/*.ts          human-readable fixture sources with hand-derived expected values
 data/events/*.json       generated fixtures (bigints as decimal strings)
-scripts/                 build-fixtures.ts, grade.ts, package-task.ts, run-baseline.ts
+scripts/                 grade.ts (shaped reward + curriculum), run-baseline.ts, rollout.ts, nc-scores.ts
 tests/unit/              tests for reference internals (not graded)
 tests/task/              graded suite (imports only via @adapter alias)
 tests/meta/              grader discriminativeness: reference = 1.0, every NC < 1.0
 task/                    what the evaluated agent receives (TASK.md, SPEC.md, starter, examples)
-baselines/               eval prompt, negative controls, model run results
+task/curriculum/         LEVEL1–4.md: staged task descriptions for curriculum RL training
+baselines/               eval prompt, negative controls, model run results, rollout outputs
+examples/                train_grpo.py: end-to-end TRL GRPOTrainer example
 Dockerfile               multi-stage: deps → verifier → grader
 docker-compose.yml       hermetic verifier + optional grader service
 Makefile                 convenience targets (verify, docker-test, docker-grade, …)
@@ -303,6 +378,32 @@ Add a new failure mode in 6 steps:
 4. **Write a graded test** in `tests/task/` with the appropriate category tag (`[multihop]`, `[flash]`, etc.).
 5. **Add a negative control** in `baselines/negative-controls/my-bug/adapter.ts` — copy the reference and change the minimum to introduce the bug.
 6. **Run `npm run verify`** — reference must still score 1.0, new NC must score < 1.0, new test must pass on the reference and fail on the NC.
+
+---
+
+## Discrimination proof
+
+<!-- NC_SCORES:BEGIN -->
+_Last updated by `npm run nc:scores -- --update`._
+
+All 13 negative controls score < 1.0 (discrimination confirmed):
+
+| Negative control | Bug introduced | Category | Score |
+|---|---|---|---|
+| `case-sensitive` | does not lowercase addresses | `integrity` | 0.9938 < 1.0 ✓ |
+| `double-count-routes` | continuation legs add to totalVolumeUSD | `multihop` | 0.9425 < 1.0 ✓ |
+| `eager-price-check` | throws on missing price for dropped events | `validation` | 0.9935 < 1.0 ✓ |
+| `first-rebase-index` | uses earliest index, not latest-before | `rebase` | 0.9813 < 1.0 ✓ |
+| `flash-principal-as-volume` | principal counted as volume | `flash` | 0.9104 < 1.0 ✓ |
+| `float-math` | converts to Number for USD math | `precision` | 0.8732 < 1.0 ✓ |
+| `missing-flash-premium` | premium never counted | `flash` | 0.9104 < 1.0 ✓ |
+| `no-dedup` | counts duplicate logs twice | `integrity` | 0.9780 < 1.0 ✓ |
+| `no-pool-volume-for-hops` | continuation legs omitted from poolVolumes | `multihop` | 0.9275 < 1.0 ✓ |
+| `own-frame-only` | ignores ancestor frame failure | `frames` | 0.9593 < 1.0 ✓ |
+| `round-at-end` | floors once on aggregate, not per leg | `precision` | 0.8132 < 1.0 ✓ |
+| `shares-as-amounts` | no rebase conversion | `rebase` | 0.9030 < 1.0 ✓ |
+| `trust-any-emitter` | counts Swaps from unregistered emitters | `integrity` | 0.9843 < 1.0 ✓ |
+<!-- NC_SCORES:END -->
 
 ---
 

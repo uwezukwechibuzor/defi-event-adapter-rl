@@ -34,6 +34,17 @@ export function weightSum(): number {
   return Object.values(CATEGORY_WEIGHTS).reduce((a, b) => a + b, 0);
 }
 
+// ── Curriculum levels ──────────────────────────────────────────────────────────
+// Progressively harder category subsets for staged RL training.
+// Level 4 == full task (all categories, same as omitting --level).
+
+export const CURRICULUM_LEVELS: Readonly<Record<number, string[]>> = {
+  1: ['happy'],
+  2: ['happy', 'multihop'],
+  3: ['happy', 'multihop', 'flash', 'rebase', 'frames'],
+  4: ['happy', 'multihop', 'flash', 'rebase', 'frames', 'precision', 'integrity', 'validation', 'properties'],
+};
+
 // ── Reward math ────────────────────────────────────────────────────────────────
 
 export interface CategoryResult {
@@ -46,6 +57,8 @@ export interface RewardJson {
   schema: string;
   binary: 0 | 1;
   granular: number;
+  shaped: Record<string, number>;
+  level?: number;
   status: 'ok' | 'error';
   categories: Record<string, CategoryResult>;
   failed: Array<{ category: string; test: string; message: string }>;
@@ -54,13 +67,41 @@ export interface RewardJson {
   error?: string;
 }
 
-/** Computes the weighted granular reward from per-category pass rates. */
-export function computeGranular(categories: Record<string, CategoryResult>): number {
-  let g = 0;
-  for (const [, r] of Object.entries(categories)) {
-    if (r.total > 0) g += r.weight * (r.passed / r.total);
+/**
+ * Per-category pass rates (0–1), independent of weights.
+ * Use as a multi-dimensional reward vector for curriculum learning or GRPO.
+ */
+export function computeShaped(categories: Record<string, CategoryResult>): Record<string, number> {
+  const shaped: Record<string, number> = {};
+  for (const [cat, r] of Object.entries(categories)) {
+    shaped[cat] = r.total > 0 ? Math.round((r.passed / r.total) * 10_000) / 10_000 : 0;
   }
-  return Math.round(g * 10_000) / 10_000;
+  return shaped;
+}
+
+/**
+ * Weighted granular reward.
+ *
+ * When `activeCategories` is provided (curriculum mode), only those categories
+ * contribute and the result is normalized to [0, 1] by their weight sum.
+ * Without `activeCategories`, the full weight sum (1.0) is the denominator —
+ * identical to the previous one-argument behavior.
+ */
+export function computeGranular(
+  categories: Record<string, CategoryResult>,
+  activeCategories?: string[],
+): number {
+  let g = 0;
+  let activeWeight = 0;
+  for (const [cat, r] of Object.entries(categories)) {
+    if (activeCategories && !activeCategories.includes(cat)) continue;
+    if (r.total > 0) {
+      g += r.weight * (r.passed / r.total);
+      activeWeight += r.weight;
+    }
+  }
+  const denom = activeCategories !== undefined ? (activeWeight > 0 ? activeWeight : 1) : 1;
+  return Math.round((g / denom) * 10_000) / 10_000;
 }
 
 // ── Fixture manifest hash ──────────────────────────────────────────────────────
@@ -103,7 +144,7 @@ export function categoryFromDescribe(suiteName: string): string {
 
 // ── Run the graded suite via subprocess ───────────────────────────────────────
 
-function runTests(submissionDir: string): {
+function runTests(submissionDir: string, testNamePattern?: string): {
   categories: Record<string, CategoryResult>;
   failed: Array<{ category: string; test: string; message: string }>;
   durationMs: number;
@@ -124,16 +165,19 @@ function runTests(submissionDir: string): {
 
   const start = Date.now();
 
+  const vitestArgs = [
+    '--import', 'tsx/esm',
+    'node_modules/.bin/vitest',
+    'run',
+    '--reporter=json',
+    `--outputFile=${jsonOut}`,
+    'tests/task',
+  ];
+  if (testNamePattern) vitestArgs.push('-t', testNamePattern);
+
   const result = spawnSync(
     process.execPath,
-    [
-      '--import', 'tsx/esm',
-      'node_modules/.bin/vitest',
-      'run',
-      '--reporter=json',
-      `--outputFile=${jsonOut}`,
-      'tests/task',
-    ],
+    vitestArgs,
     {
       cwd: ROOT,
       env: {
@@ -209,6 +253,7 @@ function main(): void {
   let submissionArg = '';
   let outFile = 'reward.json';
   let expectReward: number | undefined;
+  let level: number | undefined;
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--submission' && args[i + 1]) {
@@ -217,15 +262,28 @@ function main(): void {
       outFile = args[++i]!;
     } else if (args[i] === '--expect-reward' && args[i + 1]) {
       expectReward = parseFloat(args[++i]!);
+    } else if (args[i] === '--level' && args[i + 1]) {
+      level = parseInt(args[++i]!, 10);
     }
   }
 
   if (!submissionArg) {
     process.stderr.write(
-      'Usage: npm run grade -- --submission <dir> [--out <file>] [--expect-reward <x>]\n',
+      'Usage: npm run grade -- --submission <dir> [--out <file>] [--expect-reward <x>] [--level 1-4]\n',
     );
     process.exit(1);
   }
+
+  const activeCategories = level !== undefined ? CURRICULUM_LEVELS[level] : undefined;
+  if (level !== undefined && !activeCategories) {
+    process.stderr.write(`--level must be 1–4 (got ${level})\n`);
+    process.exit(1);
+  }
+
+  // Build vitest testNamePattern for curriculum filtering
+  const testNamePattern = activeCategories
+    ? `\\[(${activeCategories.join('|')})\\]`
+    : undefined;
 
   const submissionDir = path.resolve(submissionArg);
   const fsha = manifestHash();
@@ -234,15 +292,18 @@ function main(): void {
 
   try {
     verifyFixtures();
-    const { categories, failed, durationMs } = runTests(submissionDir);
+    const { categories, failed, durationMs } = runTests(submissionDir, testNamePattern);
 
     const binary: 0 | 1 = failed.length === 0 ? 1 : 0;
-    const granular = computeGranular(categories);
+    const granular = computeGranular(categories, activeCategories);
+    const shaped = computeShaped(categories);
 
     reward = {
       schema: 'defi-event-adapter-rl/reward@1',
       binary,
       granular,
+      shaped,
+      ...(level !== undefined && { level }),
       status: 'ok',
       categories,
       failed,
@@ -251,14 +312,17 @@ function main(): void {
     };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
+    const emptyCats = Object.fromEntries(
+      Object.entries(CATEGORY_WEIGHTS).map(([k, w]) => [k, { passed: 0, total: 0, weight: w }]),
+    );
     reward = {
       schema: 'defi-event-adapter-rl/reward@1',
       binary: 0,
       granular: 0,
+      shaped: Object.fromEntries(Object.keys(CATEGORY_WEIGHTS).map((k) => [k, 0])),
+      ...(level !== undefined && { level }),
       status: 'error',
-      categories: Object.fromEntries(
-        Object.entries(CATEGORY_WEIGHTS).map(([k, w]) => [k, { passed: 0, total: 0, weight: w }]),
-      ),
+      categories: emptyCats,
       failed: [],
       durationMs: 0,
       fixturesSha256: fsha,

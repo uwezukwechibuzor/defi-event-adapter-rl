@@ -22,6 +22,8 @@
     "baseline:all": "node --env-file=.env --import tsx/esm scripts/run-baseline.ts --all",
     "baseline:report": "tsx scripts/report.ts",
     "baseline:update-readme": "tsx scripts/report.ts --update",
+    "rollout": "node --env-file=.env --import tsx/esm scripts/rollout.ts",
+    "nc:scores": "tsx scripts/nc-scores.ts",
     "package:task": "tsx scripts/package-task.ts",
     "verify": "npm run typecheck && npm run lint && npm run fixtures:check && npm test && npm run test:coverage && npm run grade -- --submission src --out tmp/reward.reference.json --expect-reward 1",
     "grade:protocol": "node --import tsx/esm scripts/grade-protocol.ts"

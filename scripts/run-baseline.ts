@@ -79,6 +79,7 @@ const MODEL_MAX_TOKENS: Record<string, number> = {
 interface ParsedArgs {
   model?: string | undefined;
   all?: boolean | undefined;
+  skipDone?: boolean | undefined;
   concurrency?: number | undefined;
   protocol?: string | undefined;
   apiKey?: string | undefined;
@@ -88,6 +89,7 @@ function parseArgs(): ParsedArgs {
   const args = process.argv.slice(2);
   let model: string | undefined;
   let all = false;
+  let skipDone = false;
   let concurrency = 8;
   let protocol: string | undefined;
   let apiKey: string | undefined;
@@ -95,6 +97,7 @@ function parseArgs(): ParsedArgs {
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--model' && args[i + 1]) model = args[++i]!;
     if (args[i] === '--all') all = true;
+    if (args[i] === '--skip-done') skipDone = true;
     if (args[i] === '--concurrency' && args[i + 1]) concurrency = Number(args[++i]);
     if (args[i] === '--protocol' && args[i + 1]) protocol = args[++i]!;
     if (args[i] === '--api-key' && args[i + 1]) apiKey = args[++i]!;
@@ -104,11 +107,12 @@ function parseArgs(): ParsedArgs {
     process.stderr.write(
       'Usage:\n' +
       '  npm run baseline -- --model <model-id> [--protocol <name>] [--api-key <key>]\n' +
-      '  npm run baseline -- --all [--concurrency N]\n' +
+      '  npm run baseline -- --all [--skip-done] [--concurrency N]\n' +
       '\n' +
-      '  --protocol  one of: uniswap-v2, uniswap-v3, aave-v3, curve, gmx\n' +
-      '              omit for the main task (default)\n' +
-      '  --all       run all models in KNOWN_MODELS catalog concurrently\n',
+      '  --protocol   one of: uniswap-v2, uniswap-v3, aave-v3, curve, gmx\n' +
+      '               omit for the main task (default)\n' +
+      '  --all        run all models in KNOWN_MODELS catalog concurrently\n' +
+      '  --skip-done  skip models that already have a completed run (saves quota)\n',
     );
     process.exit(1);
   }
@@ -558,14 +562,26 @@ async function runModel(model: string, protocol: string | undefined, apiKey: str
 // ── Main ─────────────────────────────────────────────────────────────────────
 
 async function main(): Promise<void> {
-  const { model, all, concurrency = 8, protocol, apiKey: explicitKey } = parseArgs();
+  const { model, all, skipDone = false, concurrency = 8, protocol, apiKey: explicitKey } = parseArgs();
 
   // --all mode: run every model in the catalog concurrently
   if (all) {
     const limit = pLimit(concurrency);
-    process.stdout.write(`[baseline] Running all ${KNOWN_MODELS.length} known models (concurrency=${concurrency})...\n`);
+    let models = [...KNOWN_MODELS];
+    if (skipDone) {
+      models = models.filter((m) => {
+        const metaPath = path.join(ROOT, 'baselines', m, 'meta.json');
+        try {
+          const meta = JSON.parse(readFileSync(metaPath, 'utf8')) as { status: string };
+          return meta.status !== 'done';
+        } catch { return true; }
+      });
+      process.stdout.write(`[baseline] --skip-done: ${KNOWN_MODELS.length - models.length} already done, running ${models.length} remaining...\n`);
+    } else {
+      process.stdout.write(`[baseline] Running all ${models.length} known models (concurrency=${concurrency})...\n`);
+    }
     await Promise.all(
-      KNOWN_MODELS.map((m) =>
+      models.map((m) =>
         limit(() => runModel(m, protocol, resolveApiKey(m, explicitKey))),
       ),
     );

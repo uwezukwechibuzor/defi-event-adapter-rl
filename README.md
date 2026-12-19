@@ -276,6 +276,7 @@ See [baselines/README.md](baselines/README.md) for the evaluation protocol, fail
 | 0.0000 | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` | 124s |
 | 0.0000 | `nvidia/nemotron-3.5-lightning:free` | 4s |
 | 0.0000 | `nvidia/nemotron-3.5-super-vl:free` | 158s |
+| 0.0000 | `prime-intellect/intellect-4:free` | 114s |
 | 0.0000 | `recursive/flint-v1.1:free` | 781s |
 | 0.0143 | `gemini-3.1-flash-lite-preview` | 7s |
 | 0.0214 | `gemini-3.1-flash-lite` | 7s |

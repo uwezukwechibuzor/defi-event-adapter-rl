@@ -59,6 +59,10 @@ export const KNOWN_MODELS: ReadonlyArray<string> = [
   'nvidia/nemotron-3.5-super-vl:free',
   'liquid/lfm-3-1.7b:free',
   'recursive/flint-v1.1:free',
+  'google/gemma-4-26b-a4b-it:free',
+  'google/gemma-4-31b-it:free',
+  'z-ai/glm-5.3:free',
+  'prime-intellect/intellect-4:free',
   // Paid (require OPENAI_API_KEY / ANTHROPIC_API_KEY)
   'gpt-4o-mini',
   'gpt-4o',

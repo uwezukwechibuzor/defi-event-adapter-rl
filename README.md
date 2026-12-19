@@ -231,11 +231,15 @@ The adapter and reward function use four distinct mathematical patterns.
 
 ### 1. Fixed-point USD conversion (`src/math.ts`)
 
-Prices are stored as 18-decimal fixed-point integers (e.g. $3,000.00 → `3000_000000000000000000n`).
+The adapter input uses two separate decimal scales that are easy to mix up:
+
+- **Price** — always scaled by 1e18, regardless of the token. `$3,000.00` is stored as `3000_000000000000000000n`. This is a fixed convention across all tokens (SPEC Rule 1.1).
+- **Token decimals** — specific to each token. USDC is 6, WBTC is 8, WETH/DAI are 18. Stored in `tokens[address].decimals` and can be anywhere from 0 to 77.
+
 USD value of one leg:
 
 ```
-USD_leg = amount × price / 10^decimals
+USD_leg = amount × price / 10^token_decimals
 ```
 
 BigInt division floors the result. Rounding is applied **per leg**, not on the aggregate:

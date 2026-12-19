@@ -43,16 +43,11 @@ export const KNOWN_MODELS: ReadonlyArray<string> = [
   'gemini-3.6-flash',
   'gemini-3.7-flash',
   'gemini-3.8-flash',
-  // Gemini 2.5 family
-  'gemini-2.5-flash-lite',
-  'gemini-2.5-flash',
-  'gemini-2.5-pro',
-  // Gemini 4 family (latest)
-  'gemini-4-argon',
-  // Aliases
+  // Gemini 4 family (latest — 4-argon/4-hydrogen deprecated; use 4-carbon)
+  'gemini-4-carbon',  // free-tier limit=0; works with paid key
+  // Aliases (gemini-pro-latest = gemini-3.1-pro, free-tier limit=0 — skip)
   'gemini-flash-lite-latest',
   'gemini-flash-latest',
-  'gemini-pro-latest',
   // Groq (GROQ_API_KEY — free tier)
   'openai/gpt-oss-20b',
   'openai/gpt-oss-120b',

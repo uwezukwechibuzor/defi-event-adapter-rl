@@ -1,6 +1,8 @@
 import { toEventSelector } from 'viem';
+import { AdapterValidationError } from './errors.js';
+import type { AdapterInput, AdapterResult } from './types.js';
 
-export type ErrorCode =
+type ErrorCode =
   | 'INVALID_INPUT'
   | 'MALFORMED_EVENT'
   | 'MISSING_PRICE'
@@ -9,789 +11,612 @@ export type ErrorCode =
   | 'DUPLICATE_EVENT_CONFLICT'
   | 'INVALID_FRAME_GRAPH';
 
-export class AdapterValidationError extends Error {
-  readonly code: ErrorCode;
-  readonly details?: Record<string, unknown>;
-
-  constructor(code: ErrorCode, message?: string, details?: Record<string, unknown>) {
-    super(message ?? code);
-    this.name = 'AdapterValidationError';
-    this.code = code;
-    this.details = details;
-    Object.setPrototypeOf(this, AdapterValidationError.prototype);
+function createError(code: ErrorCode, message: string, details?: Record<string, unknown>): AdapterValidationError {
+  const err = new (AdapterValidationError as any)(code, message, details);
+  err.code = code;
+  if (details !== undefined) {
+    err.details = details;
   }
+  return err;
 }
 
-// Attach prototype to any existing AdapterValidationError in the environment if present
-try {
-  if (typeof require !== 'undefined' && (require as any).cache) {
-    const cache = (require as any).cache;
-    for (const key of Object.keys(cache)) {
-      if (key.endsWith('errors.js') || key.endsWith('errors.ts')) {
-        const exported = cache[key]?.exports;
-        if (exported?.AdapterValidationError) {
-          Object.setPrototypeOf(AdapterValidationError.prototype, exported.AdapterValidationError.prototype);
-          break;
-        }
-      }
-    }
-  }
-} catch {
-  // Ignore fallback failure in non-CommonJS runtimes
-}
-
-export type EmitterKind = 'dex-pool' | 'lending-pool';
-
-export interface RegistryEntry {
-  protocol: string;
-  kind: EmitterKind;
-  [key: string]: unknown;
-}
-
-export interface TokenMeta {
-  decimals: number | bigint;
-  rebasing?: boolean;
-  [key: string]: unknown;
-}
-
-export interface RawEvent {
-  address: string;
-  topics: string[];
-  data: string;
-  txHash: string;
-  logIndex: number | bigint;
-  removed?: boolean;
-  [key: string]: unknown;
-}
-
-export interface AdapterInput {
-  events: RawEvent[];
-  prices: Record<string, bigint>;
-  tokens: Record<string, TokenMeta>;
-  registry: Record<string, RegistryEntry>;
-  [key: string]: unknown;
-}
-
-export interface AdapterResult {
-  totalVolumeUSD: bigint;
-  totalFeesUSD: bigint;
-  protocolFees: Record<string, bigint>;
-  poolVolumes: Record<string, bigint>;
-}
-
-// Canonical event signatures & selectors
-const SWAP_TOPIC0 = toEventSelector(
-  'Swap(address,address,address,uint256,uint256,uint256,bytes32)'
-).toLowerCase();
-
-const FLASH_LOAN_TOPIC0 = toEventSelector(
-  'FlashLoan(address,address,uint256,uint256,bytes32)'
-).toLowerCase();
-
-const REBASE_INDEX_TOPIC0 = toEventSelector(
-  'RebaseIndex(address,uint256,bytes32)'
-).toLowerCase();
-
-const FRAME_RESULT_TOPIC0 = toEventSelector(
-  'FrameResult(bytes32,bytes32,bool)'
-).toLowerCase();
+const SWAP_SELECTOR = toEventSelector('Swap(address,address,address,uint256,uint256,uint256,bytes32)').toLowerCase();
+const FLASH_LOAN_SELECTOR = toEventSelector('FlashLoan(address,address,uint256,uint256,bytes32)').toLowerCase();
+const REBASE_INDEX_SELECTOR = toEventSelector('RebaseIndex(address,uint256,bytes32)').toLowerCase();
+const FRAME_RESULT_SELECTOR = toEventSelector('FrameResult(bytes32,bytes32,bool)').toLowerCase();
 
 const ROOT_FRAME = '0x' + '0'.repeat(64);
-const REBASE_SCALE = 10n ** 27n;
+const HEX_32_REGEX = /^0x[0-9a-fA-F]{64}$/;
 
-function isValidTopicHex(topic: string): boolean {
-  if (topic.length !== 66) return false;
-  if (topic.charCodeAt(0) !== 48 || (topic.charCodeAt(1) !== 120 && topic.charCodeAt(1) !== 88)) return false; // 0x or 0X
-  for (let i = 2; i < 66; i++) {
-    const c = topic.charCodeAt(i);
-    if (!((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70))) {
-      return false;
-    }
-  }
-  return true;
+interface ParsedSwap {
+  kind: 'Swap';
+  emitter: string;
+  txHash: string;
+  logIndex: bigint;
+  tokenIn: string;
+  tokenOut: string;
+  recipient: string;
+  amountIn: bigint;
+  amountOut: bigint;
+  feeAmount: bigint;
+  frameId: string;
 }
 
-function isValidDataHex(data: string, wordCount: number): boolean {
-  const expectedLen = 2 + 64 * wordCount;
-  if (data.length !== expectedLen) return false;
-  if (data.charCodeAt(0) !== 48 || (data.charCodeAt(1) !== 120 && data.charCodeAt(1) !== 88)) return false;
-  for (let i = 2; i < expectedLen; i++) {
-    const c = data.charCodeAt(i);
-    if (!((c >= 48 && c <= 57) || (c >= 97 && c <= 102) || (c >= 65 && c <= 70))) {
-      return false;
-    }
-  }
-  return true;
+interface ParsedFlashLoan {
+  kind: 'FlashLoan';
+  emitter: string;
+  txHash: string;
+  logIndex: bigint;
+  receiver: string;
+  asset: string;
+  amount: bigint;
+  premium: bigint;
+  frameId: string;
 }
 
-function hasZeroAddressPadding(topic: string): boolean {
-  for (let i = 2; i < 26; i++) {
-    if (topic.charCodeAt(i) !== 48) return false; // must be '0'
-  }
-  return true;
+interface ParsedRebaseIndex {
+  kind: 'RebaseIndex';
+  emitter: string;
+  txHash: string;
+  logIndex: bigint;
+  token: string;
+  index: bigint;
+  frameId: string;
 }
 
-function isValidBoolWord(data: string, offset: number): boolean {
-  for (let i = offset; i < offset + 63; i++) {
-    if (data.charCodeAt(i) !== 48) return false;
-  }
-  const last = data.charCodeAt(offset + 63);
-  return last === 48 || last === 49; // '0' or '1'
+interface ParsedFrameResult {
+  kind: 'FrameResult';
+  emitter: string;
+  txHash: string;
+  logIndex: bigint;
+  frameId: string;
+  parentFrameId: string;
+  success: boolean;
 }
 
-type ParsedCatalogEvent =
-  | {
-      type: 'Swap';
-      raw: RawEvent;
-      pool: string;
-      tokenIn: string;
-      tokenOut: string;
-      recipient: string;
-      amountIn: bigint;
-      amountOut: bigint;
-      feeAmount: bigint;
-      frameId: string;
-      txHash: string;
-      logIndex: bigint;
+type ParsedEvent = ParsedSwap | ParsedFlashLoan | ParsedRebaseIndex | ParsedFrameResult;
+
+function normalizeValueForComparison(v: unknown): unknown {
+  if (typeof v === 'string') {
+    return v.toLowerCase();
+  }
+  if (typeof v === 'bigint') {
+    return v.toString();
+  }
+  if (typeof v === 'number') {
+    return BigInt(v).toString();
+  }
+  if (Array.isArray(v)) {
+    return v.map(normalizeValueForComparison);
+  }
+  if (v !== null && typeof v === 'object') {
+    const sortedKeys = Object.keys(v).sort();
+    const res: Record<string, unknown> = {};
+    for (const k of sortedKeys) {
+      if (k === 'removed') continue;
+      res[k] = normalizeValueForComparison((v as Record<string, unknown>)[k]);
     }
-  | {
-      type: 'FlashLoan';
-      raw: RawEvent;
-      emitter: string;
-      receiver: string;
-      asset: string;
-      amount: bigint;
-      premium: bigint;
-      frameId: string;
-      txHash: string;
-      logIndex: bigint;
-    }
-  | {
-      type: 'RebaseIndex';
-      raw: RawEvent;
-      emitter: string;
-      token: string;
-      index: bigint;
-      frameId: string;
-      txHash: string;
-      logIndex: bigint;
-    }
-  | {
-      type: 'FrameResult';
-      raw: RawEvent;
-      emitter: string;
-      frameId: string;
-      parentFrameId: string;
-      success: boolean;
-      txHash: string;
-      logIndex: bigint;
-    };
+    return res;
+  }
+  return v;
+}
+
+function extractAddress(topic: string): string {
+  return '0x' + topic.slice(26).toLowerCase();
+}
+
+function getDataWord(data: string, wordIndex: number): string {
+  return data.slice(2 + wordIndex * 64, 2 + (wordIndex + 1) * 64);
+}
 
 export function calculateFeesAndVolume(input: AdapterInput): AdapterResult {
   // Step 1: Validate input shape
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
-    throw new AdapterValidationError('INVALID_INPUT', 'Input must be a non-null object');
+    throw createError('INVALID_INPUT', 'Input must be an object');
   }
-
   if (!Array.isArray(input.events)) {
-    throw new AdapterValidationError('INVALID_INPUT', 'input.events must be an array');
+    throw createError('INVALID_INPUT', 'input.events must be an array');
   }
-
   if (!input.prices || typeof input.prices !== 'object' || Array.isArray(input.prices)) {
-    throw new AdapterValidationError('INVALID_INPUT', 'input.prices must be an object');
+    throw createError('INVALID_INPUT', 'input.prices must be an object');
   }
-
   if (!input.tokens || typeof input.tokens !== 'object' || Array.isArray(input.tokens)) {
-    throw new AdapterValidationError('INVALID_INPUT', 'input.tokens must be an object');
+    throw createError('INVALID_INPUT', 'input.tokens must be an object');
   }
-
   if (!input.registry || typeof input.registry !== 'object' || Array.isArray(input.registry)) {
-    throw new AdapterValidationError('INVALID_INPUT', 'input.registry must be an object');
+    throw createError('INVALID_INPUT', 'input.registry must be an object');
   }
 
-  const normalizedPrices = new Map<string, bigint>();
+  const pricesLower = new Map<string, bigint>();
   for (const [key, price] of Object.entries(input.prices)) {
     if (typeof price !== 'bigint' || price < 0n) {
-      throw new AdapterValidationError('INVALID_INPUT', `Invalid price for token ${key}`);
+      throw createError('INVALID_INPUT', `Invalid price for ${key}`);
     }
-    normalizedPrices.set(key.toLowerCase(), price);
+    pricesLower.set(key.toLowerCase(), price);
   }
 
-  const normalizedTokens = new Map<string, TokenMeta>();
+  const tokensLower = new Map<string, { decimals: bigint; rebasing?: boolean }>();
   for (const [key, meta] of Object.entries(input.tokens)) {
     if (!meta || typeof meta !== 'object' || Array.isArray(meta)) {
-      throw new AdapterValidationError('INVALID_INPUT', `Invalid TokenMeta for token ${key}`);
+      throw createError('INVALID_INPUT', `Invalid token metadata for ${key}`);
     }
-    const dec = meta.decimals;
-    if (typeof dec !== 'number' && typeof dec !== 'bigint') {
-      throw new AdapterValidationError('INVALID_INPUT', `decimals must be an integer for token ${key}`);
+    const dec = (meta as any).decimals;
+    const isNumInt = typeof dec === 'number' && Number.isInteger(dec) && dec >= 0 && dec <= 77;
+    const isBigInt = typeof dec === 'bigint' && dec >= 0n && dec <= 77n;
+    if (!isNumInt && !isBigInt) {
+      throw createError('INVALID_INPUT', `Invalid decimals for ${key}`);
     }
-    if (typeof dec === 'number') {
-      if (!Number.isInteger(dec) || dec < 0 || dec > 77) {
-        throw new AdapterValidationError('INVALID_INPUT', `decimals out of range [0, 77] for token ${key}`);
-      }
-    } else {
-      if (dec < 0n || dec > 77n) {
-        throw new AdapterValidationError('INVALID_INPUT', `decimals out of range [0, 77] for token ${key}`);
-      }
-    }
-    normalizedTokens.set(key.toLowerCase(), meta);
+    tokensLower.set(key.toLowerCase(), {
+      decimals: BigInt(dec),
+      rebasing: (meta as any).rebasing === true,
+    });
   }
 
-  const normalizedRegistry = new Map<string, RegistryEntry>();
-  for (const [key, entry] of Object.entries(input.registry)) {
-    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
-      throw new AdapterValidationError('INVALID_INPUT', `Invalid registry entry for ${key}`);
+  const registryLower = new Map<string, { protocol: string; kind: string }>();
+  for (const [key, reg] of Object.entries(input.registry)) {
+    if (!reg || typeof reg !== 'object' || Array.isArray(reg)) {
+      throw createError('INVALID_INPUT', `Invalid registry entry for ${key}`);
     }
-    if (typeof entry.protocol !== 'string' || typeof entry.kind !== 'string') {
-      throw new AdapterValidationError('INVALID_INPUT', `Invalid registry protocol/kind for ${key}`);
+    if (typeof (reg as any).protocol !== 'string' || typeof (reg as any).kind !== 'string') {
+      throw createError('INVALID_INPUT', `Registry entry missing protocol or kind for ${key}`);
     }
-    normalizedRegistry.set(key.toLowerCase(), entry);
-  }
-
-  for (let i = 0; i < input.events.length; i++) {
-    const ev = input.events[i];
-    if (!ev || typeof ev !== 'object') {
-      throw new AdapterValidationError('INVALID_INPUT', `Event at index ${i} is not an object`);
-    }
-    if (typeof ev.txHash !== 'string' || ev.logIndex === undefined || ev.logIndex === null) {
-      throw new AdapterValidationError('INVALID_INPUT', `Event at index ${i} missing txHash or logIndex`);
-    }
-    if (typeof ev.address !== 'string' || !Array.isArray(ev.topics) || typeof ev.data !== 'string') {
-      throw new AdapterValidationError('INVALID_INPUT', `Event at index ${i} missing address, topics, or data`);
-    }
-    if (typeof ev.logIndex === 'number') {
-      if (!Number.isInteger(ev.logIndex) || ev.logIndex < 0) {
-        throw new AdapterValidationError('INVALID_INPUT', `Event at index ${i} has invalid logIndex`);
-      }
-    } else if (typeof ev.logIndex === 'bigint') {
-      if (ev.logIndex < 0n) {
-        throw new AdapterValidationError('INVALID_INPUT', `Event at index ${i} has negative logIndex`);
-      }
-    } else {
-      throw new AdapterValidationError('INVALID_INPUT', `Event at index ${i} logIndex must be number or bigint`);
-    }
+    registryLower.set(key.toLowerCase(), {
+      protocol: (reg as any).protocol.toLowerCase(),
+      kind: (reg as any).kind,
+    });
   }
 
   // Step 2: Drop removed events
-  const unremovedEvents: RawEvent[] = [];
-  for (let i = 0; i < input.events.length; i++) {
-    const ev = input.events[i];
-    if (ev.removed !== true) {
-      unremovedEvents.push(ev);
-    }
+  const nonRemovedEvents: any[] = [];
+  for (const ev of input.events) {
+    if (!ev || typeof ev !== 'object') continue;
+    if ((ev as any).removed === true) continue;
+    nonRemovedEvents.push(ev);
   }
 
   // Step 3: Deduplicate
-  const deduplicatedEvents: RawEvent[] = [];
-  const seenMap = new Map<string, { address: string; topics: string[]; data: string }>();
+  const deduplicatedEvents: any[] = [];
+  const eventSeenByKey = new Map<string, { original: any; normalizedStr: string }>();
 
-  for (let i = 0; i < unremovedEvents.length; i++) {
-    const ev = unremovedEvents[i];
-    const txHashLower = ev.txHash.toLowerCase();
-    const logIdx = BigInt(ev.logIndex);
-    const key = `${txHashLower}:${logIdx.toString()}`;
-
-    const normalizedAddress = ev.address.toLowerCase();
-    const normalizedTopics = ev.topics.map((t) => t.toLowerCase());
-    const normalizedData = ev.data.toLowerCase();
-
-    const existing = seenMap.get(key);
-    if (!existing) {
-      seenMap.set(key, {
-        address: normalizedAddress,
-        topics: normalizedTopics,
-        data: normalizedData,
-      });
-      deduplicatedEvents.push(ev);
-    } else {
-      let isIdentical =
-        existing.address === normalizedAddress &&
-        existing.data === normalizedData &&
-        existing.topics.length === normalizedTopics.length;
-
-      if (isIdentical) {
-        for (let t = 0; t < existing.topics.length; t++) {
-          if (existing.topics[t] !== normalizedTopics[t]) {
-            isIdentical = false;
-            break;
-          }
-        }
-      }
-
-      if (!isIdentical) {
-        throw new AdapterValidationError(
-          'DUPLICATE_EVENT_CONFLICT',
-          `Duplicate event conflict at ${key}`
-        );
-      }
+  for (const ev of nonRemovedEvents) {
+    if (typeof ev.txHash !== 'string' || ev.logIndex === undefined || ev.logIndex === null) {
+      throw createError('INVALID_INPUT', 'Event missing valid txHash or logIndex');
     }
+
+    let logIndexBigInt: bigint;
+    try {
+      logIndexBigInt = BigInt(ev.logIndex);
+    } catch {
+      throw createError('INVALID_INPUT', 'Event logIndex is not a valid integer');
+    }
+
+    const key = `${ev.txHash.toLowerCase()}:${logIndexBigInt.toString()}`;
+    const normalizedStr = JSON.stringify(normalizeValueForComparison(ev));
+    const existing = eventSeenByKey.get(key);
+
+    if (existing) {
+      if (existing.normalizedStr !== normalizedStr) {
+        throw createError('DUPLICATE_EVENT_CONFLICT', 'Duplicate event conflict', {
+          txHash: ev.txHash,
+          logIndex: ev.logIndex,
+        });
+      }
+      // Identical duplicate collapses to one copy
+      continue;
+    }
+
+    eventSeenByKey.set(key, { original: ev, normalizedStr });
+    deduplicatedEvents.push(ev);
   }
 
   // Step 4: Filter by registry and topic0
-  const filteredEvents: RawEvent[] = [];
-  for (let i = 0; i < deduplicatedEvents.length; i++) {
-    const ev = deduplicatedEvents[i];
-    const emitter = normalizedRegistry.get(ev.address.toLowerCase());
-    if (!emitter) continue;
-    if (!ev.topics || ev.topics.length === 0) continue;
+  const step4Events: any[] = [];
+  for (const ev of deduplicatedEvents) {
+    if (typeof ev.address !== 'string') continue;
+    const emitter = ev.address.toLowerCase();
+    const regEntry = registryLower.get(emitter);
+    if (!regEntry) continue;
 
-    const topic0 = ev.topics[0].toLowerCase();
-    if (topic0 === SWAP_TOPIC0) {
-      if (emitter.kind === 'dex-pool') {
-        filteredEvents.push(ev);
-      }
-    } else if (topic0 === FLASH_LOAN_TOPIC0) {
-      if (emitter.kind === 'lending-pool') {
-        filteredEvents.push(ev);
-      }
-    } else if (topic0 === REBASE_INDEX_TOPIC0 || topic0 === FRAME_RESULT_TOPIC0) {
-      filteredEvents.push(ev);
+    if (!Array.isArray(ev.topics) || ev.topics.length === 0 || typeof ev.topics[0] !== 'string') {
+      continue;
     }
+    const topic0 = ev.topics[0].toLowerCase();
+
+    if (topic0 === SWAP_SELECTOR) {
+      if (regEntry.kind !== 'dex-pool') continue;
+    } else if (topic0 === FLASH_LOAN_SELECTOR) {
+      if (regEntry.kind !== 'lending-pool') continue;
+    } else if (topic0 === REBASE_INDEX_SELECTOR || topic0 === FRAME_RESULT_SELECTOR) {
+      // Any registered kind is valid
+    } else {
+      continue;
+    }
+
+    step4Events.push(ev);
   }
 
-  // Step 5: Validate layout & parse events
-  const parsedEvents: ParsedCatalogEvent[] = [];
-  for (let i = 0; i < filteredEvents.length; i++) {
-    const ev = filteredEvents[i];
+  // Step 5: Validate layout for remaining events
+  const parsedEvents: ParsedEvent[] = [];
+  for (const ev of step4Events) {
+    const txHash: string = ev.txHash;
+    const logIndex: bigint = BigInt(ev.logIndex);
+    const emitter = ev.address.toLowerCase();
     const topic0 = ev.topics[0].toLowerCase();
-    const txHash = ev.txHash;
-    const logIndex = BigInt(ev.logIndex);
 
-    if (topic0 === SWAP_TOPIC0) {
-      if (ev.topics.length !== 4) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'Swap requires 4 topics', {
-          txHash,
-          logIndex: ev.logIndex,
-        });
-      }
-      for (let t = 0; t < 4; t++) {
-        if (!isValidTopicHex(ev.topics[t])) {
-          throw new AdapterValidationError('MALFORMED_EVENT', `Invalid topic hex at ${t}`, {
-            txHash,
-            logIndex: ev.logIndex,
-          });
-        }
-      }
-      if (!isValidDataHex(ev.data, 4)) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'Swap requires 4 data words', {
-          txHash,
-          logIndex: ev.logIndex,
-        });
-      }
-      if (
-        !hasZeroAddressPadding(ev.topics[1]) ||
-        !hasZeroAddressPadding(ev.topics[2]) ||
-        !hasZeroAddressPadding(ev.topics[3])
-      ) {
-        throw new AdapterValidationError(
-          'MALFORMED_EVENT',
-          'Swap address topics must have zero high padding',
-          { txHash, logIndex: ev.logIndex }
-        );
-      }
-
-      parsedEvents.push({
-        type: 'Swap',
-        raw: ev,
-        pool: ev.address.toLowerCase(),
-        tokenIn: ('0x' + ev.topics[1].slice(26)).toLowerCase(),
-        tokenOut: ('0x' + ev.topics[2].slice(26)).toLowerCase(),
-        recipient: ('0x' + ev.topics[3].slice(26)).toLowerCase(),
-        amountIn: BigInt('0x' + ev.data.slice(2, 66)),
-        amountOut: BigInt('0x' + ev.data.slice(66, 130)),
-        feeAmount: BigInt('0x' + ev.data.slice(130, 194)),
-        frameId: ('0x' + ev.data.slice(194, 258)).toLowerCase(),
+    const malformed = () =>
+      createError('MALFORMED_EVENT', `Malformed event at tx ${txHash} logIndex ${ev.logIndex}`, {
         txHash,
-        logIndex,
+        logIndex: ev.logIndex,
       });
-    } else if (topic0 === FLASH_LOAN_TOPIC0) {
-      if (ev.topics.length !== 3) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'FlashLoan requires 3 topics', {
-          txHash,
-          logIndex: ev.logIndex,
-        });
+
+    if (typeof ev.data !== 'string' || !ev.data.startsWith('0x')) {
+      throw malformed();
+    }
+    if (!/^0x[0-9a-fA-F]*$/.test(ev.data)) {
+      throw malformed();
+    }
+
+    const topics: string[] = ev.topics;
+    for (const t of topics) {
+      if (typeof t !== 'string' || !HEX_32_REGEX.test(t)) {
+        throw malformed();
       }
-      for (let t = 0; t < 3; t++) {
-        if (!isValidTopicHex(ev.topics[t])) {
-          throw new AdapterValidationError('MALFORMED_EVENT', `Invalid topic hex at ${t}`, {
-            txHash,
-            logIndex: ev.logIndex,
-          });
-        }
+    }
+
+    const validateAddressTopic = (t: string) => {
+      if (t.slice(2, 26) !== '000000000000000000000000') {
+        throw malformed();
       }
-      if (!isValidDataHex(ev.data, 3)) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'FlashLoan requires 3 data words', {
-          txHash,
-          logIndex: ev.logIndex,
-        });
-      }
-      if (!hasZeroAddressPadding(ev.topics[1]) || !hasZeroAddressPadding(ev.topics[2])) {
-        throw new AdapterValidationError(
-          'MALFORMED_EVENT',
-          'FlashLoan address topics must have zero high padding',
-          { txHash, logIndex: ev.logIndex }
-        );
-      }
+    };
+
+    if (topic0 === SWAP_SELECTOR) {
+      if (topics.length !== 4) throw malformed();
+      if (ev.data.length !== 2 + 64 * 4) throw malformed();
+      validateAddressTopic(topics[1]);
+      validateAddressTopic(topics[2]);
+      validateAddressTopic(topics[3]);
 
       parsedEvents.push({
-        type: 'FlashLoan',
-        raw: ev,
-        emitter: ev.address.toLowerCase(),
-        receiver: ('0x' + ev.topics[1].slice(26)).toLowerCase(),
-        asset: ('0x' + ev.topics[2].slice(26)).toLowerCase(),
-        amount: BigInt('0x' + ev.data.slice(2, 66)),
-        premium: BigInt('0x' + ev.data.slice(66, 130)),
-        frameId: ('0x' + ev.data.slice(130, 194)).toLowerCase(),
+        kind: 'Swap',
+        emitter,
         txHash,
         logIndex,
+        tokenIn: extractAddress(topics[1]),
+        tokenOut: extractAddress(topics[2]),
+        recipient: extractAddress(topics[3]),
+        amountIn: BigInt('0x' + getDataWord(ev.data, 0)),
+        amountOut: BigInt('0x' + getDataWord(ev.data, 1)),
+        feeAmount: BigInt('0x' + getDataWord(ev.data, 2)),
+        frameId: '0x' + getDataWord(ev.data, 3).toLowerCase(),
       });
-    } else if (topic0 === REBASE_INDEX_TOPIC0) {
-      if (ev.topics.length !== 2) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'RebaseIndex requires 2 topics', {
-          txHash,
-          logIndex: ev.logIndex,
-        });
-      }
-      for (let t = 0; t < 2; t++) {
-        if (!isValidTopicHex(ev.topics[t])) {
-          throw new AdapterValidationError('MALFORMED_EVENT', `Invalid topic hex at ${t}`, {
-            txHash,
-            logIndex: ev.logIndex,
-          });
-        }
-      }
-      if (!isValidDataHex(ev.data, 2)) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'RebaseIndex requires 2 data words', {
-          txHash,
-          logIndex: ev.logIndex,
-        });
-      }
-      if (!hasZeroAddressPadding(ev.topics[1])) {
-        throw new AdapterValidationError(
-          'MALFORMED_EVENT',
-          'RebaseIndex address topic must have zero high padding',
-          { txHash, logIndex: ev.logIndex }
-        );
-      }
+    } else if (topic0 === FLASH_LOAN_SELECTOR) {
+      if (topics.length !== 3) throw malformed();
+      if (ev.data.length !== 2 + 64 * 3) throw malformed();
+      validateAddressTopic(topics[1]);
+      validateAddressTopic(topics[2]);
 
       parsedEvents.push({
-        type: 'RebaseIndex',
-        raw: ev,
-        emitter: ev.address.toLowerCase(),
-        token: ('0x' + ev.topics[1].slice(26)).toLowerCase(),
-        index: BigInt('0x' + ev.data.slice(2, 66)),
-        frameId: ('0x' + ev.data.slice(66, 130)).toLowerCase(),
+        kind: 'FlashLoan',
+        emitter,
         txHash,
         logIndex,
+        receiver: extractAddress(topics[1]),
+        asset: extractAddress(topics[2]),
+        amount: BigInt('0x' + getDataWord(ev.data, 0)),
+        premium: BigInt('0x' + getDataWord(ev.data, 1)),
+        frameId: '0x' + getDataWord(ev.data, 2).toLowerCase(),
       });
-    } else if (topic0 === FRAME_RESULT_TOPIC0) {
-      if (ev.topics.length !== 3) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'FrameResult requires 3 topics', {
-          txHash,
-          logIndex: ev.logIndex,
-        });
-      }
-      for (let t = 0; t < 3; t++) {
-        if (!isValidTopicHex(ev.topics[t])) {
-          throw new AdapterValidationError('MALFORMED_EVENT', `Invalid topic hex at ${t}`, {
-            txHash,
-            logIndex: ev.logIndex,
-          });
-        }
-      }
-      if (!isValidDataHex(ev.data, 1)) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'FrameResult requires 1 data word', {
-          txHash,
-          logIndex: ev.logIndex,
-        });
-      }
-      if (!isValidBoolWord(ev.data, 2)) {
-        throw new AdapterValidationError('MALFORMED_EVENT', 'FrameResult bool must be 0 or 1', {
-          txHash,
-          logIndex: ev.logIndex,
-        });
-      }
+    } else if (topic0 === REBASE_INDEX_SELECTOR) {
+      if (topics.length !== 2) throw malformed();
+      if (ev.data.length !== 2 + 64 * 2) throw malformed();
+      validateAddressTopic(topics[1]);
 
       parsedEvents.push({
-        type: 'FrameResult',
-        raw: ev,
-        emitter: ev.address.toLowerCase(),
-        frameId: ev.topics[1].toLowerCase(),
-        parentFrameId: ev.topics[2].toLowerCase(),
-        success: ev.data.charCodeAt(65) === 49, // '1'
+        kind: 'RebaseIndex',
+        emitter,
         txHash,
         logIndex,
+        token: extractAddress(topics[1]),
+        index: BigInt('0x' + getDataWord(ev.data, 0)),
+        frameId: '0x' + getDataWord(ev.data, 1).toLowerCase(),
+      });
+    } else if (topic0 === FRAME_RESULT_SELECTOR) {
+      if (topics.length !== 3) throw malformed();
+      if (ev.data.length !== 2 + 64 * 1) throw malformed();
+
+      const boolWord = getDataWord(ev.data, 0).toLowerCase();
+      const isFalse = boolWord === '0'.repeat(64);
+      const isTrue = boolWord === '0'.repeat(63) + '1';
+      if (!isFalse && !isTrue) throw malformed();
+
+      parsedEvents.push({
+        kind: 'FrameResult',
+        emitter,
+        txHash,
+        logIndex,
+        frameId: topics[1].toLowerCase(),
+        parentFrameId: topics[2].toLowerCase(),
+        success: isTrue,
       });
     }
   }
 
   // Step 6: Group and order by tx
-  const txGroups = new Map<string, ParsedCatalogEvent[]>();
-  for (let i = 0; i < parsedEvents.length; i++) {
-    const ev = parsedEvents[i];
-    const txKey = ev.txHash.toLowerCase();
-    let group = txGroups.get(txKey);
+  const txGroups = new Map<string, ParsedEvent[]>();
+  for (const pev of parsedEvents) {
+    const key = pev.txHash.toLowerCase();
+    let group = txGroups.get(key);
     if (!group) {
       group = [];
-      txGroups.set(txKey, group);
+      txGroups.set(key, group);
     }
-    group.push(ev);
+    group.push(pev);
   }
 
   for (const group of txGroups.values()) {
     group.sort((a, b) => (a.logIndex < b.logIndex ? -1 : a.logIndex > b.logIndex ? 1 : 0));
   }
 
-  // Output accumulators
   let totalVolumeUSD = 0n;
   let totalFeesUSD = 0n;
   const protocolFees: Record<string, bigint> = {};
   const poolVolumes: Record<string, bigint> = {};
 
-  function convertUSD(amount: bigint, tokenLower: string): bigint {
-    const price = normalizedPrices.get(tokenLower);
-    const meta = normalizedTokens.get(tokenLower);
-    if (price === undefined) {
-      throw new AdapterValidationError('MISSING_PRICE', `Missing price for ${tokenLower}`);
-    }
-    if (!meta) {
-      throw new AdapterValidationError('MISSING_TOKEN_META', `Missing token meta for ${tokenLower}`);
-    }
-    const dec = BigInt(meta.decimals);
-    return (amount * price) / 10n ** dec;
-  }
-
   // Process transaction by transaction
-  for (const group of txGroups.values()) {
+  for (const [txHashLower, eventsInTx] of txGroups.entries()) {
     // Step 7: Resolve frames
-    const frameResults = new Map<string, { parent: string; success: boolean }>();
-
-    for (let i = 0; i < group.length; i++) {
-      const ev = group[i];
-      if (ev.type === 'FrameResult') {
-        const fid = ev.frameId;
-        const pid = ev.parentFrameId;
-
-        if (frameResults.has(fid)) {
-          throw new AdapterValidationError('INVALID_FRAME_GRAPH', `Duplicate FrameResult for ${fid}`);
+    const frameResults = new Map<string, { parentFrameId: string; success: boolean }>();
+    for (const ev of eventsInTx) {
+      if (ev.kind === 'FrameResult') {
+        if (frameResults.has(ev.frameId)) {
+          throw createError('INVALID_FRAME_GRAPH', 'Duplicate FrameResult for frameId', {
+            txHash: ev.txHash,
+            frameId: ev.frameId,
+          });
         }
-        if (fid === pid) {
-          throw new AdapterValidationError('INVALID_FRAME_GRAPH', `Self-parent frame ${fid}`);
+        if (ev.frameId === ev.parentFrameId) {
+          throw createError('INVALID_FRAME_GRAPH', 'Self-referencing frameId', {
+            txHash: ev.txHash,
+            frameId: ev.frameId,
+          });
         }
-        frameResults.set(fid, { parent: pid, success: ev.success });
+        frameResults.set(ev.frameId, {
+          parentFrameId: ev.parentFrameId,
+          success: ev.success,
+        });
       }
     }
 
     // Detect cycles in frame graph
-    for (const fid of frameResults.keys()) {
-      const visitedInPath = new Set<string>();
-      let curr: string | undefined = fid;
-      while (curr && curr !== ROOT_FRAME) {
-        if (visitedInPath.has(curr)) {
-          throw new AdapterValidationError(
-            'INVALID_FRAME_GRAPH',
-            `Cycle detected in frame graph involving ${curr}`
-          );
-        }
-        visitedInPath.add(curr);
-        const node = frameResults.get(curr);
-        curr = node ? node.parent : undefined;
+    const visited = new Set<string>();
+    const visiting = new Set<string>();
+
+    const checkCycle = (fId: string) => {
+      if (fId === ROOT_FRAME) return;
+      if (!frameResults.has(fId)) return;
+      if (visiting.has(fId)) {
+        throw createError('INVALID_FRAME_GRAPH', 'Cycle detected in frame graph', { txHash: txHashLower });
+      }
+      if (visited.has(fId)) return;
+
+      visiting.add(fId);
+      const parent = frameResults.get(fId)!.parentFrameId;
+      checkCycle(parent);
+      visiting.delete(fId);
+      visited.add(fId);
+    };
+
+    for (const fId of frameResults.keys()) {
+      if (!visited.has(fId)) {
+        checkCycle(fId);
       }
     }
 
-    function isEffectiveSuccess(frameId: string): boolean {
-      if (frameId === ROOT_FRAME) return true;
-      let curr: string | undefined = frameId;
-      while (curr && curr !== ROOT_FRAME) {
-        const node = frameResults.get(curr);
-        if (!node) {
-          // No FrameResult in tx -> direct child of root, successful
-          return true;
-        }
-        if (!node.success) {
-          return false;
-        }
-        curr = node.parent;
+    // Effective success lookup
+    const effectiveSuccessMemo = new Map<string, boolean>();
+    effectiveSuccessMemo.set(ROOT_FRAME, true);
+
+    const isFrameSuccessful = (fId: string): boolean => {
+      if (fId === ROOT_FRAME) return true;
+      if (effectiveSuccessMemo.has(fId)) return effectiveSuccessMemo.get(fId)!;
+
+      const fr = frameResults.get(fId);
+      if (!fr) {
+        effectiveSuccessMemo.set(fId, true);
+        return true;
       }
-      return true;
+
+      const parentSuccess = isFrameSuccessful(fr.parentFrameId);
+      const res = fr.success && parentSuccess;
+      effectiveSuccessMemo.set(fId, res);
+      return res;
+    };
+
+    // Filter out events in effectively failed frames
+    const survivingEvents: (ParsedSwap | ParsedFlashLoan | ParsedRebaseIndex)[] = [];
+    for (const ev of eventsInTx) {
+      if (ev.kind === 'FrameResult') continue;
+      if (isFrameSuccessful(ev.frameId)) {
+        survivingEvents.push(ev);
+      }
     }
 
-    // Drop events in failed frames
-    const effectiveEvents: ParsedCatalogEvent[] = [];
-    for (let i = 0; i < group.length; i++) {
-      const ev = group[i];
-      if (ev.type === 'FrameResult') continue; // FrameResult events are not legs
-      if (isEffectiveSuccess(ev.frameId)) {
-        effectiveEvents.push(ev);
-      }
-    }
-
-    // Step 8 & Step 9: Rebase conversion & route continuations
+    // Step 8: Convert rebasing amounts
     const latestRebaseIndex = new Map<string, bigint>();
 
-    interface CandidatePredecessor {
-      pool: string;
-      protocol: string;
-      recipient: string;
-      tokenOut: string;
-      consumed: boolean;
-    }
-    const candidatePredecessors: CandidatePredecessor[] = [];
-
-    for (let i = 0; i < effectiveEvents.length; i++) {
-      const ev = effectiveEvents[i];
-
-      if (ev.type === 'RebaseIndex') {
+    for (const ev of survivingEvents) {
+      if (ev.kind === 'RebaseIndex') {
         latestRebaseIndex.set(ev.token, ev.index);
-        continue;
-      }
-
-      if (ev.type === 'FlashLoan') {
-        const assetLower = ev.asset;
-        const meta = normalizedTokens.get(assetLower);
-        if (!meta) {
-          throw new AdapterValidationError('MISSING_TOKEN_META', `Missing token meta for ${assetLower}`);
-        }
-        const price = normalizedPrices.get(assetLower);
-        if (price === undefined) {
-          throw new AdapterValidationError('MISSING_PRICE', `Missing price for ${assetLower}`);
-        }
-
-        let amount = ev.amount;
-        let premium = ev.premium;
-
-        if (meta.rebasing === true) {
-          const index = latestRebaseIndex.get(assetLower);
-          if (index === undefined) {
-            throw new AdapterValidationError(
-              'MISSING_REBASE_INDEX',
-              `Missing rebase index for ${assetLower}`,
-              {
-                txHash: ev.txHash,
-                logIndex: ev.raw.logIndex,
-                token: assetLower,
-              }
-            );
-          }
-          amount = (amount * index) / REBASE_SCALE;
-          premium = (premium * index) / REBASE_SCALE;
-        }
-
-        const emitterEntry = normalizedRegistry.get(ev.emitter)!;
-        const protocolKey = emitterEntry.protocol.toLowerCase();
-
-        if (protocolFees[protocolKey] === undefined) {
-          protocolFees[protocolKey] = 0n;
-        }
-
-        const feeUSD = convertUSD(premium, assetLower);
-        protocolFees[protocolKey] += feeUSD;
-        totalFeesUSD += feeUSD;
-        continue;
-      }
-
-      if (ev.type === 'Swap') {
-        const tokenInLower = ev.tokenIn;
-        const tokenOutLower = ev.tokenOut;
-
-        const metaIn = normalizedTokens.get(tokenInLower);
+      } else if (ev.kind === 'Swap') {
+        const metaIn = tokensLower.get(ev.tokenIn);
         if (!metaIn) {
-          throw new AdapterValidationError('MISSING_TOKEN_META', `Missing token meta for ${tokenInLower}`);
+          throw createError('MISSING_TOKEN_META', `Missing token meta for ${ev.tokenIn}`, {
+            txHash: ev.txHash,
+            logIndex: ev.logIndex,
+            token: ev.tokenIn,
+          });
         }
-
-        const metaOut = normalizedTokens.get(tokenOutLower);
+        const metaOut = tokensLower.get(ev.tokenOut);
         if (!metaOut) {
-          throw new AdapterValidationError('MISSING_TOKEN_META', `Missing token meta for ${tokenOutLower}`);
+          throw createError('MISSING_TOKEN_META', `Missing token meta for ${ev.tokenOut}`, {
+            txHash: ev.txHash,
+            logIndex: ev.logIndex,
+            token: ev.tokenOut,
+          });
         }
 
-        const priceIn = normalizedPrices.get(tokenInLower);
-        if (priceIn === undefined) {
-          throw new AdapterValidationError('MISSING_PRICE', `Missing price for ${tokenInLower}`);
-        }
-
-        let amountIn = ev.amountIn;
-        let amountOut = ev.amountOut;
-        let feeAmount = ev.feeAmount;
-
-        if (metaIn.rebasing === true) {
-          const indexIn = latestRebaseIndex.get(tokenInLower);
-          if (indexIn === undefined) {
-            throw new AdapterValidationError(
-              'MISSING_REBASE_INDEX',
-              `Missing rebase index for ${tokenInLower}`,
-              {
-                txHash: ev.txHash,
-                logIndex: ev.raw.logIndex,
-                token: tokenInLower,
-              }
-            );
+        if (metaIn.rebasing) {
+          const idx = latestRebaseIndex.get(ev.tokenIn);
+          if (idx === undefined) {
+            throw createError('MISSING_REBASE_INDEX', `Missing rebase index for ${ev.tokenIn}`, {
+              txHash: ev.txHash,
+              logIndex: ev.logIndex,
+              token: ev.tokenIn,
+            });
           }
-          amountIn = (amountIn * indexIn) / REBASE_SCALE;
-          feeAmount = (feeAmount * indexIn) / REBASE_SCALE;
+          ev.amountIn = (ev.amountIn * idx) / 10n ** 27n;
+          ev.feeAmount = (ev.feeAmount * idx) / 10n ** 27n;
         }
 
-        if (metaOut.rebasing === true) {
-          const indexOut = latestRebaseIndex.get(tokenOutLower);
-          if (indexOut === undefined) {
-            throw new AdapterValidationError(
-              'MISSING_REBASE_INDEX',
-              `Missing rebase index for ${tokenOutLower}`,
-              {
-                txHash: ev.txHash,
-                logIndex: ev.raw.logIndex,
-                token: tokenOutLower,
-              }
-            );
+        if (metaOut.rebasing) {
+          const idx = latestRebaseIndex.get(ev.tokenOut);
+          if (idx === undefined) {
+            throw createError('MISSING_REBASE_INDEX', `Missing rebase index for ${ev.tokenOut}`, {
+              txHash: ev.txHash,
+              logIndex: ev.logIndex,
+              token: ev.tokenOut,
+            });
           }
-          amountOut = (amountOut * indexOut) / REBASE_SCALE;
+          ev.amountOut = (ev.amountOut * idx) / 10n ** 27n;
+        }
+      } else if (ev.kind === 'FlashLoan') {
+        const metaAsset = tokensLower.get(ev.asset);
+        if (!metaAsset) {
+          throw createError('MISSING_TOKEN_META', `Missing token meta for ${ev.asset}`, {
+            txHash: ev.txHash,
+            logIndex: ev.logIndex,
+            token: ev.asset,
+          });
         }
 
-        const poolEntry = normalizedRegistry.get(ev.pool)!;
-        const protocolKey = poolEntry.protocol.toLowerCase();
-
-        let isContinuation = false;
-        for (let p = 0; p < candidatePredecessors.length; p++) {
-          const pred = candidatePredecessors[p];
-          if (
-            !pred.consumed &&
-            pred.recipient === ev.pool &&
-            pred.protocol === protocolKey &&
-            pred.tokenOut === tokenInLower
-          ) {
-            isContinuation = true;
-            pred.consumed = true;
-            break;
+        if (metaAsset.rebasing) {
+          const idx = latestRebaseIndex.get(ev.asset);
+          if (idx === undefined) {
+            throw createError('MISSING_REBASE_INDEX', `Missing rebase index for ${ev.asset}`, {
+              txHash: ev.txHash,
+              logIndex: ev.logIndex,
+              token: ev.asset,
+            });
           }
+          ev.amount = (ev.amount * idx) / 10n ** 27n;
+          ev.premium = (ev.premium * idx) / 10n ** 27n;
         }
-
-        candidatePredecessors.push({
-          pool: ev.pool,
-          protocol: protocolKey,
-          recipient: ev.recipient,
-          tokenOut: tokenOutLower,
-          consumed: false,
-        });
-
-        // Step 10: Price and aggregate
-        const volumeUSD = convertUSD(amountIn, tokenInLower);
-        const swapFeeUSD = convertUSD(feeAmount, tokenInLower);
-
-        if (poolVolumes[ev.pool] === undefined) {
-          poolVolumes[ev.pool] = 0n;
-        }
-        poolVolumes[ev.pool] += volumeUSD;
-
-        if (!isContinuation) {
-          totalVolumeUSD += volumeUSD;
-        }
-
-        if (protocolFees[protocolKey] === undefined) {
-          protocolFees[protocolKey] = 0n;
-        }
-        protocolFees[protocolKey] += swapFeeUSD;
-        totalFeesUSD += swapFeeUSD;
       }
+    }
+
+    // Step 9: Multi-hop route detection
+    interface InternalCountedSwap {
+      poolAddress: string;
+      tokenIn: string;
+      tokenOut: string;
+      recipient: string;
+      amountIn: bigint;
+      feeAmount: bigint;
+      protocol: string;
+      txHash: string;
+      logIndex: bigint;
+      isContinuation: boolean;
+    }
+
+    const countedSwapsInTx: InternalCountedSwap[] = [];
+    const consumedSwaps = new Set<InternalCountedSwap>();
+
+    for (const ev of survivingEvents) {
+      if (ev.kind !== 'Swap') continue;
+
+      const regEntry = registryLower.get(ev.emitter)!;
+      const currentProtocol = regEntry.protocol;
+
+      // Find earliest unconsumed predecessor in same tx
+      let predecessor: InternalCountedSwap | undefined;
+      for (const candidate of countedSwapsInTx) {
+        if (consumedSwaps.has(candidate)) continue;
+        if (
+          candidate.recipient === ev.emitter &&
+          candidate.protocol === currentProtocol &&
+          candidate.tokenOut === ev.tokenIn
+        ) {
+          predecessor = candidate;
+          break;
+        }
+      }
+
+      const isContinuation = predecessor !== undefined;
+      if (predecessor) {
+        consumedSwaps.add(predecessor);
+      }
+
+      countedSwapsInTx.push({
+        poolAddress: ev.emitter,
+        tokenIn: ev.tokenIn,
+        tokenOut: ev.tokenOut,
+        recipient: ev.recipient,
+        amountIn: ev.amountIn,
+        feeAmount: ev.feeAmount,
+        protocol: currentProtocol,
+        txHash: ev.txHash,
+        logIndex: ev.logIndex,
+        isContinuation,
+      });
+    }
+
+    // Step 10: Price and aggregate
+    for (const swap of countedSwapsInTx) {
+      const priceIn = pricesLower.get(swap.tokenIn);
+      if (priceIn === undefined) {
+        throw createError('MISSING_PRICE', `Missing price for ${swap.tokenIn}`, {
+          txHash: swap.txHash,
+          logIndex: swap.logIndex,
+          token: swap.tokenIn,
+        });
+      }
+
+      const metaIn = tokensLower.get(swap.tokenIn)!;
+      const divisorIn = 10n ** metaIn.decimals;
+
+      const legVolumeUSD = (swap.amountIn * priceIn) / divisorIn;
+      const legFeeUSD = (swap.feeAmount * priceIn) / divisorIn;
+
+      poolVolumes[swap.poolAddress] = (poolVolumes[swap.poolAddress] ?? 0n) + legVolumeUSD;
+
+      if (!swap.isContinuation) {
+        totalVolumeUSD += legVolumeUSD;
+      }
+
+      totalFeesUSD += legFeeUSD;
+      protocolFees[swap.protocol] = (protocolFees[swap.protocol] ?? 0n) + legFeeUSD;
+    }
+
+    for (const ev of survivingEvents) {
+      if (ev.kind !== 'FlashLoan') continue;
+
+      const priceAsset = pricesLower.get(ev.asset);
+      if (priceAsset === undefined) {
+        throw createError('MISSING_PRICE', `Missing price for ${ev.asset}`, {
+          txHash: ev.txHash,
+          logIndex: ev.logIndex,
+          token: ev.asset,
+        });
+      }
+
+      const metaAsset = tokensLower.get(ev.asset)!;
+      const divisorAsset = 10n ** metaAsset.decimals;
+
+      const premiumUSD = (ev.premium * priceAsset) / divisorAsset;
+      const regEntry = registryLower.get(ev.emitter)!;
+
+      totalFeesUSD += premiumUSD;
+      protocolFees[regEntry.protocol] = (protocolFees[regEntry.protocol] ?? 0n) + premiumUSD;
     }
   }
 

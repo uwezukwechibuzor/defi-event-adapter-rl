@@ -2,6 +2,17 @@
   "schema": "defi-event-adapter-rl/reward@1",
   "binary": 0,
   "granular": 0,
+  "shaped": {
+    "happy": 0,
+    "multihop": 0,
+    "flash": 0,
+    "rebase": 0,
+    "frames": 0,
+    "precision": 0,
+    "integrity": 0,
+    "validation": 0,
+    "properties": 0
+  },
   "status": "ok",
   "categories": {
     "happy": {
@@ -36,12 +47,12 @@
     },
     "integrity": {
       "passed": 0,
-      "total": 7,
+      "total": 8,
       "weight": 0.05
     },
     "validation": {
       "passed": 0,
-      "total": 29,
+      "total": 31,
       "weight": 0.1
     },
     "properties": {
@@ -288,8 +299,13 @@
     },
     {
       "category": "integrity",
+      "test": "[integrity] uppercase event address is normalized to lowercase > computes correct volume when event address is uppercase but registry key is lowercase",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:407:20\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+    },
+    {
+      "category": "integrity",
       "test": "[integrity] mixed batch: all rules combined > 40-event batch with flash loan + 3-hop rebasing route + frames + spoofed + reorg",
-      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:396:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:430:12\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
     },
     {
       "category": "happy",
@@ -510,8 +526,18 @@
       "category": "validation",
       "test": "[validation] MALFORMED_EVENT: FlashLoan from dex-pool is ignored, not malformed > ignores FlashLoan from dex-pool (kind mismatch) without throwing",
       "message": "AssertionError: expected [Function] to not throw an error but 'TypeError: __vite_ssr_import_1__.calc…' was thrown\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/expect/dist/index.js:1509:21)\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adap"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] missing price for swap in failed call frame does NOT throw > silently drops a failed-frame swap without checking its token price",
+      "message": "AssertionError: expected [Function] to not throw an error but 'TypeError: __vite_ssr_import_1__.calc…' was thrown\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/expect/dist/index.js:1509:21)\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adap"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] missing price for swap in failed call frame does NOT throw > dropped failed-frame swap returns zero volume",
+      "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:446:20\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
     }
   ],
-  "durationMs": 1728,
+  "durationMs": 1564,
   "fixturesSha256": "4aaa7b40310fc2706d825d7a3e05398af2e597435f2a4cbff2b7560a702ee02e"
 }

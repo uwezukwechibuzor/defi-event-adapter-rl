@@ -538,6 +538,6 @@
       "message": "TypeError: __vite_ssr_import_1__.calculateFeesAndVolume is not a function\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:446:20\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-ad"
     }
   ],
-  "durationMs": 2105,
+  "durationMs": 1660,
   "fixturesSha256": "4aaa7b40310fc2706d825d7a3e05398af2e597435f2a4cbff2b7560a702ee02e"
 }

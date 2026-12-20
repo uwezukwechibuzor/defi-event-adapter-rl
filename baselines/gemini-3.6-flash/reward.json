@@ -1,7 +1,18 @@
 {
   "schema": "defi-event-adapter-rl/reward@1",
   "binary": 0,
-  "granular": 0.9759,
+  "granular": 0.9839,
+  "shaped": {
+    "happy": 1,
+    "multihop": 1,
+    "flash": 1,
+    "rebase": 1,
+    "frames": 1,
+    "precision": 1,
+    "integrity": 1,
+    "validation": 0.8387,
+    "properties": 1
+  },
   "status": "ok",
   "categories": {
     "happy": {
@@ -35,13 +46,13 @@
       "weight": 0.1
     },
     "integrity": {
-      "passed": 7,
-      "total": 7,
+      "passed": 8,
+      "total": 8,
       "weight": 0.05
     },
     "validation": {
-      "passed": 22,
-      "total": 29,
+      "passed": 26,
+      "total": 31,
       "weight": 0.1
     },
     "properties": {
@@ -58,11 +69,6 @@
     },
     {
       "category": "validation",
-      "test": "[validation] INVALID_INPUT: logIndex not a non-negative integer > throws INVALID_INPUT when logIndex is a float",
-      "message": "AssertionError: expected error to match asymmetric matcher\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:117:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_mo"
-    },
-    {
-      "category": "validation",
       "test": "[validation] INVALID_INPUT: removed is not a boolean > throws INVALID_INPUT when removed is a string",
       "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:126:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
     },
@@ -70,11 +76,6 @@
       "category": "validation",
       "test": "[validation] INVALID_INPUT: txHash is not hex > throws INVALID_INPUT when txHash contains non-hex chars",
       "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:135:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
-    },
-    {
-      "category": "validation",
-      "test": "[validation] INVALID_INPUT: registry entry with null value > throws INVALID_INPUT when a registry entry is null",
-      "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:371:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
     },
     {
       "category": "validation",
@@ -87,6 +88,6 @@
       "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:391:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
     }
   ],
-  "durationMs": 1424,
+  "durationMs": 2247,
   "fixturesSha256": "4aaa7b40310fc2706d825d7a3e05398af2e597435f2a4cbff2b7560a702ee02e"
 }

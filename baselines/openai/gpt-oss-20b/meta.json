@@ -1,7 +1,7 @@
 {
   "model": "openai/gpt-oss-20b",
   "status": "done",
-  "granular": 0.1986,
-  "durationMs": 9816,
-  "runAt": "2026-12-18T23:10:59.658Z"
+  "granular": 0.1282,
+  "durationMs": 11976,
+  "runAt": "2026-12-19T22:12:17.337Z"
 }

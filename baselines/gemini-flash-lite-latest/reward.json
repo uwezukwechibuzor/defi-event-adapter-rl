@@ -1,7 +1,18 @@
 {
   "schema": "defi-event-adapter-rl/reward@1",
   "binary": 0,
-  "granular": 0.9418,
+  "granular": 0.8742,
+  "shaped": {
+    "happy": 1,
+    "multihop": 1,
+    "flash": 1,
+    "rebase": 0.875,
+    "frames": 0.5,
+    "precision": 1,
+    "integrity": 0.875,
+    "validation": 0.7419,
+    "properties": 1
+  },
   "status": "ok",
   "categories": {
     "happy": {
@@ -20,12 +31,12 @@
       "weight": 0.15
     },
     "rebase": {
-      "passed": 8,
+      "passed": 7,
       "total": 8,
       "weight": 0.15
     },
     "frames": {
-      "passed": 6,
+      "passed": 4,
       "total": 8,
       "weight": 0.15
     },
@@ -36,12 +47,12 @@
     },
     "integrity": {
       "passed": 7,
-      "total": 7,
+      "total": 8,
       "weight": 0.05
     },
     "validation": {
       "passed": 23,
-      "total": 29,
+      "total": 31,
       "weight": 0.1
     },
     "properties": {
@@ -52,14 +63,34 @@
   },
   "failed": [
     {
+      "category": "rebase",
+      "test": "[rebase] RebaseIndex in failed frame is ignored > failed-frame index is not used; successful-frame index is used instead",
+      "message": "AdapterValidationError: Self-referencing parent frame 0x\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-flash-lite-latest/adapter.ts:329:15)\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:205:12\n    at file:///Users/chibuzor/d"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] outer success + inner frame failed: inner swap dropped > swap in failed frame is not counted",
+      "message": "AdapterValidationError: Self-referencing parent frame 0x\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-flash-lite-latest/adapter.ts:329:15)\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:225:20\n    at file:///Users/chibuzor/d"
+    },
+    {
+      "category": "frames",
+      "test": "[frames] outer success + inner frame failed: inner swap dropped > swap in root frame is counted normally",
+      "message": "AdapterValidationError: Self-referencing parent frame 0x\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-flash-lite-latest/adapter.ts:329:15)\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:232:12\n    at file:///Users/chibuzor/d"
+    },
+    {
       "category": "frames",
       "test": "[frames] nested ancestor failure: child reports success but is dropped > child swap dropped because ancestor failed",
-      "message": "AssertionError: expected { totalVolumeUSD: 0n, …(3) } to deeply equal { totalVolumeUSD: 0n, …(3) }\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:240:43\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Use"
+      "message": "AdapterValidationError: Self-referencing parent frame 0x\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-flash-lite-latest/adapter.ts:329:15)\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:240:12\n    at file:///Users/chibuzor/d"
     },
     {
       "category": "frames",
       "test": "[frames] failed frame with flash loan: premium not counted > flash loan in failed frame contributes no fees",
-      "message": "AssertionError: expected { totalVolumeUSD: 0n, …(3) } to deeply equal { totalVolumeUSD: 0n, …(3) }\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:248:43\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Use"
+      "message": "AdapterValidationError: Self-referencing parent frame 0x\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-flash-lite-latest/adapter.ts:329:15)\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:248:12\n    at file:///Users/chibuzor/d"
+    },
+    {
+      "category": "integrity",
+      "test": "[integrity] mixed batch: all rules combined > 40-event batch with flash loan + 3-hop rebasing route + frames + spoofed + reorg",
+      "message": "AdapterValidationError: Self-referencing parent frame 0x\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-flash-lite-latest/adapter.ts:329:15)\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/edge-cases.test.ts:430:12\n    at file:///Users/chibuzor/d"
     },
     {
       "category": "validation",
@@ -90,8 +121,18 @@
       "category": "validation",
       "test": "[validation] INVALID_INPUT: registry entry with invalid kind > throws INVALID_INPUT when registry entry has unrecognized kind",
       "message": "AssertionError: expected function to throw an error, but it didn't\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:391:9\n    at file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/runner/dist/index.js:146:14\n    at file:///Users/chibuzor/defi-event-adapter-rl"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] missing price for swap in failed call frame does NOT throw > silently drops a failed-frame swap without checking its token price",
+      "message": "AssertionError: expected [Function] to not throw an error but 'AdapterValidationError: Self-referenc…' was thrown\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adapter-rl/node_modules/@vitest/expect/dist/index.js:1509:21)\n    at Proxy.<anonymous> (file:///Users/chibuzor/defi-event-adap"
+    },
+    {
+      "category": "validation",
+      "test": "[validation] missing price for swap in failed call frame does NOT throw > dropped failed-frame swap returns zero volume",
+      "message": "AdapterValidationError: Self-referencing parent frame 0x\n    at Module.calculateFeesAndVolume (/Users/chibuzor/defi-event-adapter-rl/baselines/gemini-flash-lite-latest/adapter.ts:329:15)\n    at /Users/chibuzor/defi-event-adapter-rl/tests/task/validation.test.ts:446:20\n    at file:///Users/chibuzor/d"
     }
   ],
-  "durationMs": 1666,
+  "durationMs": 1487,
   "fixturesSha256": "4aaa7b40310fc2706d825d7a3e05398af2e597435f2a4cbff2b7560a702ee02e"
 }

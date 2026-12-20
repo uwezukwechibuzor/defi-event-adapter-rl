@@ -2,6 +2,17 @@
   "schema": "defi-event-adapter-rl/reward@1",
   "binary": 1,
   "granular": 0,
+  "shaped": {
+    "happy": 0,
+    "multihop": 0,
+    "flash": 0,
+    "rebase": 0,
+    "frames": 0,
+    "precision": 0,
+    "integrity": 0,
+    "validation": 0,
+    "properties": 0
+  },
   "status": "ok",
   "categories": {
     "happy": {
@@ -51,6 +62,6 @@
     }
   },
   "failed": [],
-  "durationMs": 2712,
+  "durationMs": 1061,
   "fixturesSha256": "4aaa7b40310fc2706d825d7a3e05398af2e597435f2a4cbff2b7560a702ee02e"
 }

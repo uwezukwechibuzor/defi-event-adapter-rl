@@ -1,7 +1,7 @@
 {
   "model": "gemini-3.5-flash-lite",
   "status": "done",
-  "granular": 0.9793,
-  "durationMs": 18813,
-  "runAt": "2026-12-18T21:16:45.170Z"
+  "granular": 0,
+  "durationMs": 11151,
+  "runAt": "2026-12-19T22:12:04.096Z"
 }
